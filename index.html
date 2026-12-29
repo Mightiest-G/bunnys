@@ -35,7 +35,7 @@
   #leaderboard li.me{color:#7CFC00;font-weight:800}
   #leaderboard li.meRow{border-top:1px dashed rgba(255,255,255,.35);margin-top:3px;padding-top:3px}
   #hudButtons{grid-area:buttons;display:flex;flex-direction:column;gap:8px;align-items:flex-start;min-width:0}
-  #musicBtn,#voiceBtn,#boardBtn{padding:9px 14px;font-size:13px;font-weight:800;color:#fff;cursor:pointer;pointer-events:auto;border-radius:999px;font-family:inherit;max-width:100%}
+  #musicBtn,#voiceBtn,#boardBtn{min-height:44px;min-width:44px;padding:9px 14px;font-size:13px;font-weight:800;color:#fff;cursor:pointer;pointer-events:auto;border-radius:999px;font-family:inherit;max-width:100%}
   #musicBtn:active,#voiceBtn:active,#boardBtn:active{transform:translateY(1px)}
   #boardBtn{display:none}
   /* buttons */
@@ -48,6 +48,7 @@
   #shopBtn{background:#ffb81c;color:#231900;font-size:15px}
   #spellBtn{background:#6c4dff;color:#fff;font-size:15px;min-width:132px;max-width:100%;white-space:nowrap;line-height:1.25;text-align:center}
   #shopBtn{white-space:nowrap}
+  #shopBtn,#spellBtn{min-height:44px;min-width:44px}
   /* unavailable actions stay focusable (aria-disabled) so keyboard / screen
      reader users can reach them and hear why — clicking explains instead */
   .btn[aria-disabled="true"]{opacity:.55}
@@ -136,7 +137,7 @@
     #shopBtn,#spellBtn{font-size:13px;padding:11px 12px;max-width:100%}
     #spellBtn{min-width:0;width:auto;max-width:100%}
     #camControls{right:8px;bottom:calc(140px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)));gap:6px}
-    .camBtn{width:40px;height:40px;font-size:19px}
+    .camBtn{width:44px;height:44px;font-size:19px}
   }
   @media(max-width:700px){
     .overlay{padding:10px;align-items:flex-start}
@@ -183,7 +184,7 @@
     #joyKnob{width:40px;height:40px;left:20px;top:20px;font-size:16px}
     #shopBtn,#spellBtn{font-size:12px;padding:9px 12px}
     #camControls{flex-direction:row;right:8px;bottom:calc(122px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)));gap:6px}
-    .camBtn{width:36px;height:36px;font-size:17px}
+    .camBtn{width:44px;height:44px;font-size:17px}
   }
 </style>
 <link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#87c5e8"></head>
@@ -253,7 +254,7 @@
         </ul>
       </div>
     </div>
-    <p style="font-size:13px">💡 Fair opening: nearby bunnys are smaller than you; only 3 of the 16 opening bunnys are a little bigger, and they start far away — no giants. Past 250 / 750 / 2,000 / 5,000 ft the field grows and gets meaner. A rival's purple orb slows you briefly and shrinks you about 2%, but chasers slow right down for 2 seconds after a hit — slower than even your slowed hop — so you can genuinely outrun them and escape. Dodge it anyway! Fleeing prey sprint at 3.7 — slower than your 4.2 hop, and the joystick's rim is full speed — and tire out, so a straight chase catches them. Your height, coins, upgrades, spells and leaderboard legends save on this device and restore when you come back; FULL RESET (after being popped) clears the save. (v22)</p>
+    <p style="font-size:13px">💡 Fair opening: nearby bunnys are smaller than you; only 3 of the 16 opening bunnys are a little bigger, and they start far away — no giants. Past 250 / 750 / 2,000 / 5,000 ft the field grows and gets meaner. A rival's purple orb slows you briefly and shrinks you about 2%, but chasers slow right down for 2 seconds after a hit — slower than even your slowed hop — so you can genuinely outrun them and escape. Dodge it anyway! Fleeing prey sprint at 3.7 — slower than your 4.2 hop, and the joystick's rim is full speed — and tire out, so a straight chase catches them. Your height, coins, upgrades, spells and leaderboard legends save on this device and restore when you come back; FULL RESET (after being popped) clears the save. (v23)</p>
     </div>
     <div class="startFooter">
       <p id="scrollHint" hidden>↓ Scroll the card for the rest of the rules ↓</p>
@@ -412,7 +413,7 @@ scene.fog=new THREE.Fog(0x87c5e8,55,115);
 const camera=new THREE.PerspectiveCamera(58, innerWidth/innerHeight, 0.1, 1500);
 const renderer=new THREE.WebGLRenderer({antialias:true});
 renderer.setSize(innerWidth,innerHeight);
-renderer.setPixelRatio(Math.min(devicePixelRatio,1.75));
+renderer.setPixelRatio(Math.min(devicePixelRatio,1.5)); // capped: 1.75x on phones cost more than it showed
 renderer.shadowMap.enabled=true;
 renderer.shadowMap.type=THREE.PCFShadowMap;
 if('outputColorSpace' in renderer && THREE.SRGBColorSpace) renderer.outputColorSpace=THREE.SRGBColorSpace;
@@ -420,6 +421,23 @@ renderer.domElement.setAttribute('role','img');
 renderer.domElement.setAttribute('aria-label','3D cherry-blossom field. Your grey bunny hops around eating dots, carrots and smaller bunnys to grow taller.');
 container.appendChild(renderer.domElement);
 
+// SHARED GEOMETRY / MATERIAL CACHES — every procedural bunny, tree, flower
+// and pickup used to allocate its own identical SphereGeometry/material
+// (863 live geometries at load). Identical shapes now share one cached
+// geometry and palette materials are shared too; disposeObject skips
+// anything marked shared so one bunny popping cannot free another's body.
+const _geoCache=new Map(), _matCache=new Map();
+function cachedGeo(name,args){ const key=name+args.join(','); if(!_geoCache.has(key)){ const g=new THREE[name](...args); g.userData.shared=true; _geoCache.set(key,g); } return _geoCache.get(key); }
+const sphereGeo=(...a)=>cachedGeo('SphereGeometry',a);
+const capsuleGeo=(...a)=>cachedGeo('CapsuleGeometry',a);
+const coneGeo=(...a)=>cachedGeo('ConeGeometry',a);
+const cylinderGeo=(...a)=>cachedGeo('CylinderGeometry',a);
+const torusGeo=(...a)=>cachedGeo('TorusGeometry',a);
+const boxGeo=(...a)=>cachedGeo('BoxGeometry',a);
+const planeGeo=(...a)=>cachedGeo('PlaneGeometry',a);
+const circleGeo=(...a)=>cachedGeo('CircleGeometry',a);
+function sharedMat(key,make){ if(!_matCache.has(key)){ const m=make(); m.userData.shared=true; _matCache.set(key,m); } return _matCache.get(key); }
+const decorCull=[]; // trees/bushes/flowers distance-culled in the HUD tick
 const sun=new THREE.DirectionalLight(0xffffff,1.05); sun.position.set(18,30,12); sun.castShadow=true; sun.shadow.mapSize.set(1024,1024); sun.shadow.camera.left=-40; sun.shadow.camera.right=40; sun.shadow.camera.top=40; sun.shadow.camera.bottom=-40; scene.add(sun); scene.add(sun.target);
 scene.add(new THREE.AmbientLight(0xffffff,0.55));
 const hemi=new THREE.HemisphereLight(0xbfe3ff,0x6abe30,0.5); scene.add(hemi);
@@ -432,9 +450,9 @@ try{ const pm=new THREE.PMREMGenerator(renderer); }catch(e){}
 const FIELD_TIERS=[{minH:0,world:95,ai:16,pickups:42},{minH:250,world:140,ai:22,pickups:55},{minH:750,world:200,ai:28,pickups:70},{minH:2000,world:280,ai:36,pickups:85},{minH:5000,world:400,ai:44,pickups:100}];
 let fieldTier=0;
 let WORLD=FIELD_TIERS[0].world;
-const ground=new THREE.Mesh(new THREE.CircleGeometry(WORLD+30,48), new THREE.MeshStandardMaterial({color:0x6fbf3f,roughness:0.95}));
+const ground=new THREE.Mesh(circleGeo(WORLD+30,48), new THREE.MeshStandardMaterial({color:0x6fbf3f,roughness:0.95}));
 ground.rotation.x=-Math.PI/2; ground.receiveShadow=true; scene.add(ground);
-const path=new THREE.Mesh(new THREE.CircleGeometry(14,32), new THREE.MeshStandardMaterial({color:0x8bd15a,roughness:1}));
+const path=new THREE.Mesh(circleGeo(14,32), new THREE.MeshStandardMaterial({color:0x8bd15a,roughness:1}));
 path.rotation.x=-Math.PI/2; path.position.y=0.02; scene.add(path);
 
 // helpers
@@ -462,12 +480,13 @@ function disposeObject(root,sharedRoot){
   root.traverse(o=>{
     let shared=false;
     if(sharedRoot){ let n=o; while(n){ if(n===sharedRoot){ shared=true; break; } n=n.parent; } }
-    if(o.geometry && !o.isSprite && !shared) geos.add(o.geometry);
+    if(o.isInstancedMesh&&o.dispose) o.dispose();
+    if(o.geometry && !o.isSprite && !shared && !(o.geometry.userData&&o.geometry.userData.shared)) geos.add(o.geometry);
     const ms=Array.isArray(o.material)?o.material:(o.material?[o.material]:[]);
-    ms.forEach(m=>mats.add(m));
+    ms.forEach(m=>{ if(!(m.userData&&m.userData.shared)) mats.add(m); });
   });
   geos.forEach(g=>{ if(g.dispose) g.dispose(); });
-  mats.forEach(m=>{ if(m.dispose) m.dispose(); });
+  mats.forEach(m=>{ if(m.userData&&m.userData.ownTexture&&m.map) m.map.dispose(); if(m.dispose) m.dispose(); });
 }
 function disposeBunny(mesh){
   if(!mesh) return;
@@ -614,57 +633,57 @@ function makeBunny(color,isPlayer){
   const bellyCol=baseCol.clone(); bellyCol.offsetHSL(0,-0.02,0.15);
   const mat=new THREE.MeshStandardMaterial({color:baseCol,roughness:0.82+Math.random()*0.12,bumpMap:furTexture(),bumpScale:0.08});
   const bellyMat=new THREE.MeshStandardMaterial({color:bellyCol,roughness:0.9,bumpMap:furTexture(),bumpScale:0.08});
-  const pink=new THREE.MeshStandardMaterial({color:0xffb7c5,roughness:0.7});
-  const white=new THREE.MeshStandardMaterial({color:0xffffff,roughness:0.9});
-  const dark=new THREE.MeshStandardMaterial({color:0x2b2320,roughness:0.5});
-  const body=new THREE.Mesh(new THREE.SphereGeometry(0.62,20,16), mat); body.scale.set(1,0.95,1.15); body.position.y=0.62; body.castShadow=true; g.add(body);
+  const pink=sharedMat('bunnyPink',()=>new THREE.MeshStandardMaterial({color:0xffb7c5,roughness:0.7}));
+  const white=sharedMat('bunnyWhite',()=>new THREE.MeshStandardMaterial({color:0xffffff,roughness:0.9}));
+  const dark=sharedMat('bunnyDark',()=>new THREE.MeshStandardMaterial({color:0x2b2320,roughness:0.5}));
+  const body=new THREE.Mesh(sphereGeo(0.62,20,16), mat); body.scale.set(1,0.95,1.15); body.position.y=0.62; body.castShadow=true; g.add(body);
   // lighter belly patch on the front of the body
-  const belly=new THREE.Mesh(new THREE.SphereGeometry(0.5,16,12), bellyMat); belly.scale.set(0.78,0.85,0.6); belly.position.set(0,0.52,0.30); g.add(belly);
-  const head=new THREE.Mesh(new THREE.SphereGeometry(0.42,20,16), mat); head.position.set(0,1.18,0.42); head.castShadow=true; g.add(head);
+  const belly=new THREE.Mesh(sphereGeo(0.5,16,12), bellyMat); belly.scale.set(0.78,0.85,0.6); belly.position.set(0,0.52,0.30); g.add(belly);
+  const head=new THREE.Mesh(sphereGeo(0.42,20,16), mat); head.position.set(0,1.18,0.42); head.castShadow=true; g.add(head);
   // cheek puffs + a little head tuft
-  [-0.30,0.30].forEach(x=>{ const ch=new THREE.Mesh(new THREE.SphereGeometry(0.14,10,8), bellyMat); ch.scale.set(1,0.8,0.8); ch.position.set(x,1.07,0.62); g.add(ch); });
-  const tuft=new THREE.Mesh(new THREE.ConeGeometry(0.09,0.22,8), bellyMat); tuft.position.set(0,1.58,0.42); tuft.rotation.z=0.25; g.add(tuft);
-  const muzzle=new THREE.Mesh(new THREE.SphereGeometry(0.2,12,10), white); muzzle.position.set(0,1.05,0.78); muzzle.scale.set(1.2,0.7,0.8); g.add(muzzle);
+  [-0.30,0.30].forEach(x=>{ const ch=new THREE.Mesh(sphereGeo(0.14,10,8), bellyMat); ch.scale.set(1,0.8,0.8); ch.position.set(x,1.07,0.62); g.add(ch); });
+  const tuft=new THREE.Mesh(coneGeo(0.09,0.22,8), bellyMat); tuft.position.set(0,1.58,0.42); tuft.rotation.z=0.25; g.add(tuft);
+  const muzzle=new THREE.Mesh(sphereGeo(0.2,12,10), white); muzzle.position.set(0,1.05,0.78); muzzle.scale.set(1.2,0.7,0.8); g.add(muzzle);
   const ears=[];
   [-0.18,0.18].forEach(x=>{
     const ear=new THREE.Group(); ear.position.set(x,1.52,0.38);
-    const outer=new THREE.Mesh(new THREE.CapsuleGeometry(0.11,0.55,4,10), mat); outer.position.y=0.36; outer.castShadow=true; ear.add(outer);
-    const inner=new THREE.Mesh(new THREE.CapsuleGeometry(0.055,0.42,4,8), pink); inner.position.set(0,0.36,0.07); ear.add(inner);
+    const outer=new THREE.Mesh(capsuleGeo(0.11,0.55,4,10), mat); outer.position.y=0.36; outer.castShadow=true; ear.add(outer);
+    const inner=new THREE.Mesh(capsuleGeo(0.055,0.42,4,8), pink); inner.position.set(0,0.36,0.07); ear.add(inner);
     // base pose stored for the hop animation; a rare bunny gets one flopped ear
     ear.userData.baseX=-0.12+(Math.random()<0.14?-0.85:0);
     ear.userData.baseZ=x*0.6;
     ear.rotation.x=ear.userData.baseX; ear.rotation.z=ear.userData.baseZ; g.add(ear); ears.push(ear);
   });
   // eyes with a tiny highlight sparkle
-  [-0.16,0.16].forEach(x=>{ const e=new THREE.Mesh(new THREE.SphereGeometry(0.055,10,10), new THREE.MeshStandardMaterial({color:0x111111,roughness:0.2})); e.position.set(x,1.26,0.80); g.add(e); const hl=new THREE.Mesh(new THREE.SphereGeometry(0.018,6,6), new THREE.MeshBasicMaterial({color:0xffffff})); hl.position.set(x+0.02,1.285,0.845); g.add(hl); });
+  [-0.16,0.16].forEach(x=>{ const e=new THREE.Mesh(sphereGeo(0.055,10,10), sharedMat('bunnyEye',()=>new THREE.MeshStandardMaterial({color:0x111111,roughness:0.2}))); e.position.set(x,1.26,0.80); g.add(e); const hl=new THREE.Mesh(sphereGeo(0.018,6,6), sharedMat('bunnySpark',()=>new THREE.MeshBasicMaterial({color:0xffffff}))); hl.position.set(x+0.02,1.285,0.845); g.add(hl); });
   // soft blush on both cheeks
-  [-0.27,0.27].forEach(x=>{ const b=new THREE.Mesh(new THREE.SphereGeometry(0.05,8,8), pink); b.scale.set(1,0.7,0.4); b.position.set(x,1.12,0.72); g.add(b); });
-  const nose=new THREE.Mesh(new THREE.SphereGeometry(0.05,8,8), pink); nose.position.set(0,1.10,0.97); g.add(nose);
+  [-0.27,0.27].forEach(x=>{ const b=new THREE.Mesh(sphereGeo(0.05,8,8), pink); b.scale.set(1,0.7,0.4); b.position.set(x,1.12,0.72); g.add(b); });
+  const nose=new THREE.Mesh(sphereGeo(0.05,8,8), pink); nose.position.set(0,1.10,0.97); g.add(nose);
   // mouth — a short line down from the nose, two little arcs, and front teeth
-  const mouthLine=new THREE.Mesh(new THREE.CylinderGeometry(0.011,0.011,0.05,6), dark); mouthLine.position.set(0,1.055,0.955); mouthLine.rotation.x=0.15; g.add(mouthLine);
-  [-0.042,0.042].forEach(x=>{ const arc=new THREE.Mesh(new THREE.TorusGeometry(0.04,0.011,6,12,Math.PI), dark); arc.position.set(x,1.035,0.945); arc.rotation.z=Math.PI; g.add(arc); });
-  const teeth=new THREE.Mesh(new THREE.BoxGeometry(0.075,0.07,0.02), white); teeth.position.set(0,0.985,0.925); teeth.rotation.x=0.12; g.add(teeth);
+  const mouthLine=new THREE.Mesh(cylinderGeo(0.011,0.011,0.05,6), dark); mouthLine.position.set(0,1.055,0.955); mouthLine.rotation.x=0.15; g.add(mouthLine);
+  [-0.042,0.042].forEach(x=>{ const arc=new THREE.Mesh(torusGeo(0.04,0.011,6,12,Math.PI), dark); arc.position.set(x,1.035,0.945); arc.rotation.z=Math.PI; g.add(arc); });
+  const teeth=new THREE.Mesh(boxGeo(0.075,0.07,0.02), white); teeth.position.set(0,0.985,0.925); teeth.rotation.x=0.12; g.add(teeth);
   // whiskers — two fine lines per side
-  [-1,1].forEach(s=>{ for(let i=0;i<2;i++){ const w=new THREE.Mesh(new THREE.CylinderGeometry(0.005,0.005,0.24,4), new THREE.MeshBasicMaterial({color:0xf2f2f2})); w.position.set(s*0.30,1.07-i*0.045,0.84); w.rotation.z=Math.PI/2+(i?0.14:-0.10); w.rotation.y=s*0.35; g.add(w); } });
-  const tail=new THREE.Mesh(new THREE.SphereGeometry(0.22,12,10), white); tail.position.set(0,0.72,-0.62); g.add(tail);
+  [-1,1].forEach(s=>{ for(let i=0;i<2;i++){ const w=new THREE.Mesh(cylinderGeo(0.005,0.005,0.24,4), sharedMat('bunnyWhisker',()=>new THREE.MeshBasicMaterial({color:0xf2f2f2}))); w.position.set(s*0.30,1.07-i*0.045,0.84); w.rotation.z=Math.PI/2+(i?0.14:-0.10); w.rotation.y=s*0.35; g.add(w); } });
+  const tail=new THREE.Mesh(sphereGeo(0.22,12,10), white); tail.position.set(0,0.72,-0.62); g.add(tail);
   // hind legs — jointed at the hip: a chunky thigh plus a long hind foot
   const hindLegs=[];
   [-0.50,0.50].forEach(x=>{
     const leg=new THREE.Group(); leg.position.set(x,0.44,-0.04);
-    const thigh=new THREE.Mesh(new THREE.SphereGeometry(0.30,14,12), mat); thigh.scale.set(0.62,0.85,1.05); thigh.position.set(Math.sign(x)*0.05,-0.10,-0.05); thigh.castShadow=true; leg.add(thigh);
-    const foot=new THREE.Mesh(new THREE.SphereGeometry(0.17,12,10), mat); foot.scale.set(0.75,0.38,1.7); foot.position.set(0,-0.32,0.16); leg.add(foot);
+    const thigh=new THREE.Mesh(sphereGeo(0.30,14,12), mat); thigh.scale.set(0.62,0.85,1.05); thigh.position.set(Math.sign(x)*0.05,-0.10,-0.05); thigh.castShadow=true; leg.add(thigh);
+    const foot=new THREE.Mesh(sphereGeo(0.17,12,10), mat); foot.scale.set(0.75,0.38,1.7); foot.position.set(0,-0.32,0.16); leg.add(foot);
     g.add(leg); hindLegs.push(leg);
   });
   // front paws — small, tucked under the chest, lift as the bunny hops
   const frontPaws=[];
   [-0.27,0.27].forEach(x=>{
     const paw=new THREE.Group(); paw.position.set(x,0.22,0.42); paw.userData.baseY=0.22;
-    const pm=new THREE.Mesh(new THREE.SphereGeometry(0.15,10,8), mat); pm.scale.set(0.85,0.45,1.45); pm.position.set(0,-0.08,0.08); paw.add(pm);
+    const pm=new THREE.Mesh(sphereGeo(0.15,10,8), mat); pm.scale.set(0.85,0.45,1.45); pm.position.set(0,-0.08,0.08); paw.add(pm);
     g.add(paw); frontPaws.push(paw);
   });
   // accessory holders
   const hatHolder=new THREE.Group(); hatHolder.position.set(0,1.58,0.42); g.add(hatHolder);
-  const capeGeo=new THREE.PlaneGeometry(0.9,1.1,1,1);
+  const capeGeo=planeGeo(0.9,1.1,1,1);
   const cape=new THREE.Mesh(capeGeo, new THREE.MeshStandardMaterial({color:0xdd2222,side:THREE.DoubleSide,roughness:0.7,transparent:true,opacity:0}));
   cape.position.set(0,0.85,-0.68); cape.rotation.x=0.25; g.add(cape);
   // Structure: g (position / yaw / growth scale, driven by the game loop)
@@ -740,9 +759,9 @@ function animateBunnyPose(mesh,phase,k,dt,moveSpeed){
 }
 function makeHat(type){
   const grp=new THREE.Group();
-  if(type==='crown'){ const m=new THREE.MeshStandardMaterial({color:0xffd700,metalness:0.8,roughness:0.25}); const cyl=new THREE.Mesh(new THREE.CylinderGeometry(0.30,0.32,0.28,8),m); grp.add(cyl); for(let i=0;i<5;i++){ const s=new THREE.Mesh(new THREE.ConeGeometry(0.07,0.22,6),m); const a=i/5*Math.PI*2; s.position.set(Math.cos(a)*0.26,0.24,Math.sin(a)*0.26); grp.add(s);} }
-  if(type==='cap'){ const m=new THREE.MeshStandardMaterial({color:0x2277ff,roughness:0.6}); const top=new THREE.Mesh(new THREE.SphereGeometry(0.34,14,10,0,Math.PI*2,0,Math.PI/2),m); grp.add(top); const brim=new THREE.Mesh(new THREE.CylinderGeometry(0.34,0.34,0.05,14,1,false,0,Math.PI),m); brim.position.set(0,0,0.22); brim.scale.z=1.4; grp.add(brim); }
-  if(type==='wizard'){ const m=new THREE.MeshStandardMaterial({color:0x3b1d7a,roughness:0.6}); const cone=new THREE.Mesh(new THREE.ConeGeometry(0.34,0.75,14),m); cone.position.y=0.32; cone.rotation.z=0.18; grp.add(cone); const brim=new THREE.Mesh(new THREE.CylinderGeometry(0.48,0.48,0.05,16),m); grp.add(brim); }
+  if(type==='crown'){ const m=sharedMat('hatCrown',()=>new THREE.MeshStandardMaterial({color:0xffd700,metalness:0.8,roughness:0.25})); const cyl=new THREE.Mesh(cylinderGeo(0.30,0.32,0.28,8),m); grp.add(cyl); for(let i=0;i<5;i++){ const s=new THREE.Mesh(coneGeo(0.07,0.22,6),m); const a=i/5*Math.PI*2; s.position.set(Math.cos(a)*0.26,0.24,Math.sin(a)*0.26); grp.add(s);} }
+  if(type==='cap'){ const m=sharedMat('hatCap',()=>new THREE.MeshStandardMaterial({color:0x2277ff,roughness:0.6})); const top=new THREE.Mesh(sphereGeo(0.34,14,10,0,Math.PI*2,0,Math.PI/2),m); grp.add(top); const brim=new THREE.Mesh(cylinderGeo(0.34,0.34,0.05,14,1,false,0,Math.PI),m); brim.position.set(0,0,0.22); brim.scale.z=1.4; grp.add(brim); }
+  if(type==='wizard'){ const m=sharedMat('hatWizard',()=>new THREE.MeshStandardMaterial({color:0x3b1d7a,roughness:0.6})); const cone=new THREE.Mesh(coneGeo(0.34,0.75,14),m); cone.position.y=0.32; cone.rotation.z=0.18; grp.add(cone); const brim=new THREE.Mesh(cylinderGeo(0.48,0.48,0.05,16),m); grp.add(brim); }
   return grp;
 }
 
@@ -751,29 +770,90 @@ const trees=[];
 const expansionProps=[];
 function makeTree(ringMin){
   const g=new THREE.Group();
-  const trunk=new THREE.Mesh(new THREE.CylinderGeometry(0.28,0.42,2.6,8), new THREE.MeshStandardMaterial({color:0x7a4a22,roughness:0.9}));
+  const trunkMat=sharedMat('treeTrunk',()=>new THREE.MeshStandardMaterial({color:0x7a4a22,roughness:0.9}));
+  const trunk=new THREE.Mesh(cylinderGeo(0.28,0.42,2.6,8), trunkMat);
   trunk.position.y=1.3; trunk.castShadow=true; g.add(trunk);
-  const cols=[0xffb7d5,0xffc2dd,0xffa8c5];
-  for(let i=0;i<4;i++){ const s=new THREE.Mesh(new THREE.SphereGeometry(rand(1.1,1.7),14,12), new THREE.MeshStandardMaterial({color:cols[i%3],roughness:0.9})); s.position.set(rand(-0.9,0.9),rand(2.8,4.2),rand(-0.9,0.9)); s.castShadow=true; g.add(s); }
+  [-0.6,0.55].forEach((rz,i)=>{ const br=new THREE.Mesh(cylinderGeo(0.09,0.14,1.5,6), trunkMat); br.position.set(i?0.45:-0.45,2.7,0); br.rotation.z=rz; g.add(br); });
+  // cherry-blossom pinks for most trees, real greens for the rest, so the
+  // field is not a row of identical pink blobs at distance; canopy blobs
+  // share one unit sphere scaled per blob, palette materials are shared
+  const cherry=Math.random()<0.68;
+  const cols=cherry?[0xffb7d5,0xffc2dd,0xff9ec4,0xffd3e6]:[0x5da244,0x7ec850,0x4c8f3a,0x8fd45e];
+  for(let i=0;i<5;i++){
+    const col=cols[i%cols.length];
+    const mat=sharedMat('canopy'+col,()=>new THREE.MeshStandardMaterial({color:col,roughness:0.9}));
+    const r=rand(0.85,1.45);
+    const s=new THREE.Mesh(sphereGeo(1,12,10), mat);
+    s.scale.set(r,r*rand(0.8,0.95),r);
+    s.position.set(rand(-1.0,1.0),rand(3.0,4.4),rand(-1.0,1.0));
+    if(i<1) s.castShadow=true; // only one canopy blob casts: shadow-map cost
+    g.add(s);
+  }
   if(ringMin){ const a=rand(0,Math.PI*2), r=rand(ringMin,WORLD-4); g.position.set(Math.cos(a)*r,0,Math.sin(a)*r); }
   else { const a=rand(0,Math.PI*2), r=rand(16,WORLD+18); g.position.set(Math.cos(a)*r,0,Math.sin(a)*r); } // radial: never past the circular ground's edge
   g.scale.setScalar(rand(0.9,1.5));
-  scene.add(g);
-  // record a canopy bounding sphere for camera occlusion steering:
-  // canopy blobs sit at local y 2.8–4.2 with radius up to ~1.7 and offsets up to
-  // ~0.9, so a sphere centred at local y 3.5 with radius ~2.6 covers the canopy
+  scene.add(g); decorCull.push(g);
   const ts=g.scale.x;
-  const rec={x:g.position.x, z:g.position.z, scale:ts, canopyCenter:new THREE.Vector3(g.position.x, 3.5*ts, g.position.z), canopyRadius:2.6*ts};
+  const rec={x:g.position.x, z:g.position.z, scale:ts, mesh:g, canopyCenter:new THREE.Vector3(g.position.x, 3.6*ts, g.position.z), canopyRadius:2.6*ts};
   trees.push(rec);
   if(ringMin) expansionProps.push({mesh:g,treeRec:rec});
   return g;
 }
-for(let i=0;i<28;i++) makeTree();
+for(let i=0;i<24;i++) makeTree();
 // flowers dots ground decor
-function makeFlower(ringMin){ const f=new THREE.Mesh(new THREE.SphereGeometry(0.09,6,6), new THREE.MeshStandardMaterial({color:[0xffffff,0xffe27a,0xff9ecb][Math.floor(Math.random()*3)],emissive:0x222222})); if(ringMin){ const a=rand(0,Math.PI*2), r=rand(ringMin,WORLD-3); f.position.set(Math.cos(a)*r,0.09,Math.sin(a)*r); } else { const a=rand(0,Math.PI*2), r=Math.sqrt(Math.random())*(WORLD+8); f.position.set(Math.cos(a)*r,0.09,Math.sin(a)*r); } scene.add(f); if(ringMin) expansionProps.push({mesh:f}); return f; }
-for(let i=0;i<90;i++) makeFlower();
+function makeFlower(ringMin){
+  const col=[0xffffff,0xffe27a,0xff9ecb,0xbdb2ff][Math.floor(Math.random()*4)];
+  const f=new THREE.Mesh(sphereGeo(0.09,6,6), sharedMat('flower'+col,()=>new THREE.MeshStandardMaterial({color:col,emissive:0x222222})));
+  f.scale.setScalar(rand(0.9,1.7));
+  if(ringMin){ const a=rand(0,Math.PI*2), r=rand(ringMin,WORLD-3); f.position.set(Math.cos(a)*r,0.09,Math.sin(a)*r); }
+  else { const a=rand(0,Math.PI*2), r=Math.sqrt(Math.random())*(WORLD+8); f.position.set(Math.cos(a)*r,0.09,Math.sin(a)*r); }
+  scene.add(f); decorCull.push(f); if(ringMin) expansionProps.push({mesh:f}); return f;
+}
+for(let i=0;i<60;i++) makeFlower();
+// GRASS TUFTS — one InstancedMesh for hundreds of tufts (1 draw call), so
+// the ground reads as a meadow instead of a flat green disc; a fresh batch
+// fills each expansion ring.
+function makeGrass(ringMin,count){
+  const mat=sharedMat('grass',()=>new THREE.MeshStandardMaterial({color:0xffffff,roughness:1}));
+  const inst=new THREE.InstancedMesh(coneGeo(0.10,0.55,5),mat,count);
+  const m4=new THREE.Matrix4(), q=new THREE.Quaternion(), e=new THREE.Euler(), v=new THREE.Vector3(), sc=new THREE.Vector3(), col=new THREE.Color();
+  for(let i=0;i<count;i++){
+    const a=rand(0,Math.PI*2), r=ringMin?rand(ringMin,WORLD-3):Math.sqrt(Math.random())*(WORLD+6);
+    e.set(rand(-0.18,0.18),rand(0,Math.PI*2),rand(-0.18,0.18)); q.setFromEuler(e);
+    const k=rand(0.8,2.0); sc.set(k,k*rand(0.8,1.5),k);
+    v.set(Math.cos(a)*r,0.22*sc.y,Math.sin(a)*r);
+    m4.compose(v,q,sc); inst.setMatrixAt(i,m4);
+    inst.setColorAt(i,col.setHSL(0.29+Math.random()*0.05,0.62,0.30+Math.random()*0.16));
+  }
+  inst.instanceMatrix.needsUpdate=true; if(inst.instanceColor) inst.instanceColor.needsUpdate=true;
+  inst.frustumCulled=false; // instances span the field; one draw call either way
+  scene.add(inst);
+  if(ringMin) expansionProps.push({mesh:inst});
+  return inst;
+}
+makeGrass(null,360);
+// BUSHES — shared unit sphere, flattened, mixed greens/pink accents
+for(let i=0;i<18;i++){
+  const col=[0x4c8f3a,0x5da244,0x7ec850,0xffb7d5][Math.floor(Math.random()*4)];
+  const b=new THREE.Mesh(sphereGeo(1,12,10), sharedMat('bush'+col,()=>new THREE.MeshStandardMaterial({color:col,roughness:0.95})));
+  const r=rand(0.7,1.5); b.scale.set(r,r*0.62,r);
+  const a=rand(0,Math.PI*2), d=rand(14,WORLD+10);
+  b.position.set(Math.cos(a)*d,r*0.5,Math.sin(a)*d);
+  b.castShadow=true; scene.add(b); decorCull.push(b);
+}
+// CLOUDS — flat white puffs drifting overhead (fog-exempt so they read at distance)
+const clouds=[];
+for(let i=0;i<9;i++){
+  const g=new THREE.Group();
+  const mat=sharedMat('cloud',()=>new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:0.92,fog:false}));
+  for(let j=0;j<3;j++){ const puff=new THREE.Mesh(sphereGeo(1,12,10),mat); puff.scale.set(rand(3.5,6),rand(1.1,1.7),rand(2.2,3.4)); puff.position.set(j*rand(2.6,3.6)-3.4,rand(-0.3,0.5),rand(-0.8,0.8)); g.add(puff); }
+  const a=rand(0,Math.PI*2), d=rand(35,115);
+  g.position.set(Math.cos(a)*d,rand(26,42),Math.sin(a)*d);
+  g.userData.speed=rand(0.35,0.8);
+  scene.add(g); clouds.push(g);
+}
 // fences border hint
-const border=new THREE.Mesh(new THREE.TorusGeometry(WORLD,0.18,8,80), new THREE.MeshStandardMaterial({color:0xffffff,roughness:0.6}));
+const border=new THREE.Mesh(torusGeo(WORLD,0.18,8,80), new THREE.MeshStandardMaterial({color:0xffffff,roughness:0.6}));
 border.rotation.x=Math.PI/2; border.position.y=0.15; scene.add(border);
 
 // GAME STATE
@@ -878,6 +958,8 @@ let bought={};
 // the save (and stays cleared while the bunny is brand-new). Saving is
 // debounced from updateHUD + immediate on buy/hide/unload.
 const SAVE_KEY='bunnys_save_v1';
+const DEFAULT_LEGENDS=[{name:'SirHopsALot',h:2840000000000},{name:'QueenFluff',h:912000000000},{name:'MegaBun',h:4500000000},{name:'CarrotKing',h:8200000},{name:'TallTales',h:125000}];
+const LEGEND_MAX_H=1e15; // same ceiling as playerHeight: a tampered 1e30 legend is clamped, not crowned
 let saveTimer=null, saveSuppressed=false, restoredSave=false;
 function saveProgress(){
   try{
@@ -890,7 +972,7 @@ function saveProgress(){
       v:1,playerHeight,coins,eaten,coinsEarned,mana:Math.floor(mana),
       levels:{speed:levels.speed,strength:levels.strength},bought,
       equippedSpell,ownedSpell,ownedHat,ownedCape,
-      legends:(typeof legends!=='undefined'?legends:[]).map(l=>({name:l.name,h:l.h})),
+      legends:(typeof legends!=='undefined'?legends:[]).map(l=>({name:String(l.name).slice(0,24),h:Math.max(1,Math.min(LEGEND_MAX_H,l.h))})),
       savedAt:Date.now()
     }));
   }catch(e){/* storage unavailable/full: game still plays */}
@@ -920,7 +1002,18 @@ window.addEventListener('beforeunload',()=>saveProgress());
   ownedSpell=equippedSpell;
   ownedHat=['crown','cap','wizard'].includes(d.ownedHat)&&bought['hat_'+d.ownedHat]?d.ownedHat:null;
   ownedCape=[0xdd2222,0x2266ff,0xffc400].includes(d.ownedCape)&&Object.keys(bought).some(k=>k.startsWith('cape_'))?d.ownedCape:null;
-  window.__bunnysSavedLegends=Array.isArray(d.legends)?d.legends.filter(l=>l&&typeof l.name==='string'&&typeof l.h==='number'&&isFinite(l.h)&&l.h>0).slice(0,12):null;
+  if(Array.isArray(d.legends)){
+    const seen=new Set(), clean=[];
+    d.legends.forEach(l=>{
+      if(!l||typeof l.name!=='string'||typeof l.h!=='number'||!isFinite(l.h)||l.h<=0) return;
+      const name=l.name.trim().slice(0,24); if(!name||seen.has(name)) return;
+      seen.add(name); clean.push({name,h:Math.max(1,Math.min(LEGEND_MAX_H,l.h))});
+    });
+    clean.sort((a,b)=>b.h-a.h);
+    DEFAULT_LEGENDS.forEach(dl=>{ if(clean.length<5&&!seen.has(dl.name)) clean.push({name:dl.name,h:dl.h}); });
+    clean.sort((a,b)=>b.h-a.h);
+    window.__bunnysSavedLegends=clean.slice(0,12);
+  } else window.__bunnysSavedLegends=null;
   restoredSave=playerHeight>45||coins!==25||levels.speed>1||levels.strength>1||Object.keys(bought).length>0;
 })();
 
@@ -988,7 +1081,7 @@ function spawnAI(nearPlayer, forceSmall, ringMin, openingRole){
   const ai={mesh,pos,angle:rand(0,Math.PI*2),height:h,hop:rand(0,Math.PI*2),hopRate:rand(0.85,1.15),speed:rand(1.6,3.2),name:aiNames[Math.floor(Math.random()*aiNames.length)]+'-'+Math.floor(rand(10,99)),wanderT:rand(1,3),stun:0,
     pauseT:Math.random()<0.3?rand(0.8,2.4):0,roamT:rand(3,7),curSpeed:0,stamina:100,exhausted:false,fleeT:0,jumpT:0,slowT:0,spellT:rand(9,18)};
   mesh.position.copy(pos); mesh.scale.setScalar(scaleFor(h));
-  // label sprite via canvas
+  ai.label=makeAILabel(ai.name); mesh.add(ai.label); updateAILabel(ai);
   ais.push(ai); return ai;
 }
 // EARLY GROWTH CAP — grazing and bunny-vs-bunny pops used to be able to
@@ -1009,8 +1102,42 @@ spawnOpeningHerd();
 // when it arrives (or stay procedural if it fails)
 loadBunnyModel();
 
+// AI LABELS — a name + height tag floats over every rival bunny (green
+// border = prey you can eat, red = threat), readable at distance instead
+// of guessing sizes from silhouettes. Redrawn only when the text or the
+// threat state actually changes (checked in the 4x/sec HUD tick).
+function makeAILabel(name){
+  const canvas=document.createElement('canvas'); canvas.width=256; canvas.height=64;
+  const tex=new THREE.CanvasTexture(canvas);
+  const mat=new THREE.SpriteMaterial({map:tex,transparent:true,depthTest:false});
+  mat.userData.ownTexture=true; // disposeObject frees the canvas texture with the bunny
+  const sp=new THREE.Sprite(mat);
+  sp.scale.set(2.6,0.65,1); sp.position.y=2.8; sp.renderOrder=20;
+  sp.userData={canvas,ctx:canvas.getContext('2d'),tex,name,drawn:''};
+  return sp;
+}
+function updateAILabel(ai){
+  const sp=ai.label; if(!sp) return;
+  const threat=isThreat(ai);
+  const text=ai.name+'  '+fmt(ai.height)+' ft';
+  const key=text+'|'+(threat?'T':'P');
+  if(sp.userData.drawn===key) return;
+  sp.userData.drawn=key;
+  const x=sp.userData.ctx;
+  x.clearRect(0,0,256,64);
+  x.fillStyle='rgba(12,30,18,0.72)';
+  x.strokeStyle=threat?'#ff5252':'#7CFC00'; x.lineWidth=5;
+  x.beginPath();
+  if(x.roundRect) x.roundRect(4,8,248,48,14); else x.rect(4,8,248,48);
+  x.fill(); x.stroke();
+  x.fillStyle='#ffffff'; x.font='800 27px system-ui,sans-serif';
+  x.textAlign='center'; x.textBaseline='middle';
+  x.fillText(text,128,33,238);
+  sp.userData.tex.needsUpdate=true;
+}
+
 // LEADERBOARD FAKE LEGENDS (grow slowly)
-let legends=[{name:'SirHopsALot',h:2840000000000},{name:'QueenFluff',h:912000000000},{name:'MegaBun',h:4500000000},{name:'CarrotKing',h:8200000},{name:'TallTales',h:125000}];
+let legends=DEFAULT_LEGENDS.map(l=>({name:l.name,h:l.h}));
 if(window.__bunnysSavedLegends&&window.__bunnysSavedLegends.length) legends=window.__bunnysSavedLegends; // persisted leaderboard
 delete window.__bunnysSavedLegends;
 
@@ -1018,16 +1145,16 @@ delete window.__bunnysSavedLegends;
 let pickups=[];
 function makeCarrot(){
   const g=new THREE.Group();
-  const body=new THREE.Mesh(new THREE.ConeGeometry(0.22,0.75,10), new THREE.MeshStandardMaterial({color:0xff7a00,roughness:0.6,emissive:0x331100}));
+  const body=new THREE.Mesh(coneGeo(0.22,0.75,10), sharedMat('carrotBody',()=>new THREE.MeshStandardMaterial({color:0xff7a00,roughness:0.6,emissive:0x331100})));
   body.rotation.x=Math.PI; body.position.y=0.38; g.add(body);
-  const top=new THREE.Mesh(new THREE.ConeGeometry(0.14,0.4,8), new THREE.MeshStandardMaterial({color:0x2ea44f,roughness:0.7})); top.position.y=0.85; g.add(top);
+  const top=new THREE.Mesh(coneGeo(0.14,0.4,8), sharedMat('carrotTop',()=>new THREE.MeshStandardMaterial({color:0x2ea44f,roughness:0.7}))); top.position.y=0.85; g.add(top);
   return g;
 }
 function spawnPickup(ringMin){
   const isCarrot=Math.random()<0.32;
   let mesh;
   if(isCarrot) mesh=makeCarrot();
-  else { mesh=new THREE.Mesh(new THREE.SphereGeometry(0.38,14,12), new THREE.MeshStandardMaterial({color:0xffe93d,emissive:0xffcc00,emissiveIntensity:1.1,roughness:0.3})); mesh.position.y=0.45; }
+  else { mesh=new THREE.Mesh(sphereGeo(0.38,14,12), sharedMat('dotGlow',()=>new THREE.MeshStandardMaterial({color:0xffe93d,emissive:0xffcc00,emissiveIntensity:1.1,roughness:0.3}))); mesh.position.y=0.45; }
   const grp=new THREE.Group(); grp.add(mesh);
   if(ringMin){ const a=rand(0,Math.PI*2), d=rand(ringMin,WORLD-4); grp.position.set(Math.cos(a)*d,0,Math.sin(a)*d); }
   else { // inside the circular field, and not right under the player (no instant re-eat chain)
@@ -1067,6 +1194,7 @@ function checkFieldGrowth(){
   const extraTrees=Math.round((WORLD-oldWorld)/7);
   for(let i=0;i<extraTrees;i++) makeTree(ringMin);
   for(let i=0;i<extraTrees*3;i++) makeFlower(ringMin);
+  makeGrass(ringMin,Math.max(60,extraTrees*16));
   toast('🌱 The field grows! New border at '+WORLD+' — more room, more bunnys!');
   updateHUD();
   return true;
@@ -1076,6 +1204,7 @@ function resetField(){
   ground.scale.setScalar(1); border.scale.setScalar(1);
   expansionProps.forEach(pr=>{ scene.remove(pr.mesh); disposeObject(pr.mesh); if(pr.treeRec){ const i=trees.indexOf(pr.treeRec); if(i>=0) trees.splice(i,1); } });
   expansionProps.length=0;
+  for(let i=decorCull.length-1;i>=0;i--) if(!decorCull[i].parent) decorCull.splice(i,1);
 }
 // A spell hit on a bunny too big to eat: no pop — it is stunned, slowed,
 // and shrunk ~10%, so repeated casts (or growing first) can bring it down.
@@ -1105,7 +1234,7 @@ function scareAI(target){
 let projectiles=[];
 let spellTrails=[];
 let blastEffects=[];
-const trailGeo=new THREE.SphereGeometry(0.5,10,8);
+const trailGeo=sphereGeo(0.5,10,8);
 function makeGlowTexture(){ const c=document.createElement('canvas'); c.width=c.height=128; const ctx=c.getContext('2d'); const gr=ctx.createRadialGradient(64,64,4,64,64,64); gr.addColorStop(0,'rgba(255,255,255,1)'); gr.addColorStop(0.35,'rgba(255,255,255,0.55)'); gr.addColorStop(1,'rgba(255,255,255,0)'); ctx.fillStyle=gr; ctx.fillRect(0,0,128,128); return new THREE.CanvasTexture(c); }
 const glowTex=makeGlowTexture();
 let castFailToastAt=0;
@@ -1132,7 +1261,7 @@ function castSpell(){
     // expanding orange blast sphere + glow halo + light, centred on the player
     const blastGrp=new THREE.Group();
     const blastCoreMat=new THREE.MeshBasicMaterial({color:blastColor,transparent:true,opacity:0.5,blending:THREE.AdditiveBlending,depthWrite:false});
-    const blastCore=new THREE.Mesh(new THREE.SphereGeometry(1,24,18), blastCoreMat); blastGrp.add(blastCore);
+    const blastCore=new THREE.Mesh(sphereGeo(1,24,18), blastCoreMat); blastGrp.add(blastCore);
     const blastGlowMat=new THREE.SpriteMaterial({map:glowTex,color:blastColor,transparent:true,opacity:0.95,blending:THREE.AdditiveBlending,depthWrite:false});
     const blastGlow=new THREE.Sprite(blastGlowMat); blastGlow.scale.setScalar(3); blastGrp.add(blastGlow);
     const blastLight=new THREE.PointLight(blastColor,2.4,34); blastGrp.add(blastLight);
@@ -1164,7 +1293,7 @@ function castSpell(){
   // BIG, unmistakable fireball: bright core + additive glow halo + point light + fading trail
   const spellColor= equippedSpell.includes('Blast')?0xff7700: equippedSpell.includes('Fire')?0xff5500: equippedSpell.includes('Ice')?0x7ddfff:0xffe93d;
   const orb=new THREE.Group();
-  const core=new THREE.Mesh(new THREE.SphereGeometry(0.85,18,14), new THREE.MeshStandardMaterial({color:spellColor, emissive: equippedSpell.includes('Ice')?0x66ccff:0xffaa00, emissiveIntensity:2.6, roughness:0.2}));
+  const core=new THREE.Mesh(sphereGeo(0.85,18,14), new THREE.MeshStandardMaterial({color:spellColor, emissive: equippedSpell.includes('Ice')?0x66ccff:0xffaa00, emissiveIntensity:2.6, roughness:0.2}));
   orb.add(core);
   const glow=new THREE.Sprite(new THREE.SpriteMaterial({map:glowTex,color:spellColor,transparent:true,opacity:0.95,blending:THREE.AdditiveBlending,depthWrite:false}));
   glow.scale.setScalar(4.2); orb.add(glow);
@@ -1201,7 +1330,7 @@ function castNPCSpell(ai){
   const speed=15*Math.max(1,Math.min(3,Math.sqrt(casterScale)));
   const dist=ai.pos.distanceTo(playerPos);
   const orb=new THREE.Group();
-  const core=new THREE.Mesh(new THREE.SphereGeometry(0.85,18,14), new THREE.MeshStandardMaterial({color:0xb44dff,emissive:0x7a1fff,emissiveIntensity:2.4,roughness:0.2}));
+  const core=new THREE.Mesh(sphereGeo(0.85,18,14), new THREE.MeshStandardMaterial({color:0xb44dff,emissive:0x7a1fff,emissiveIntensity:2.4,roughness:0.2}));
   orb.add(core);
   const glow=new THREE.Sprite(new THREE.SpriteMaterial({map:glowTex,color:0xb44dff,transparent:true,opacity:0.95,blending:THREE.AdditiveBlending,depthWrite:false}));
   glow.scale.setScalar(4.2); orb.add(glow);
@@ -1282,8 +1411,19 @@ function updateHUD(){
   document.getElementById('shopCoins').textContent=coins;
   scheduleSave();
 }
-let toastTimer=null;
-function toast(msg){ const t=document.getElementById('toast'); t.textContent=msg;
+let toastTimer=null, lastToastMsg='', lastToastAt=0;
+// exactly one toast / live-region node, even if markup ever duplicates them
+document.querySelectorAll('#toast').forEach((el,i)=>{ if(i>0) el.remove(); });
+document.querySelectorAll('#srLive').forEach((el,i)=>{ if(i>0) el.remove(); });
+function toast(msg){ const t=document.getElementById('toast');
+  const nowT=performance.now();
+  if(msg===lastToastMsg && nowT-lastToastAt<900){ // duplicate: just keep it up, don't re-announce/re-speak
+    lastToastAt=nowT; t.style.opacity=1; clearTimeout(toastTimer); toastTimer=setTimeout(()=>t.style.opacity=0,1600);
+    if(overlayState==='shop'){ const f=document.getElementById('shopFeedback'); if(f) f.textContent=msg; }
+    return;
+  }
+  lastToastMsg=msg; lastToastAt=nowT;
+  t.textContent=msg;
   // clear-then-set so a repeated message re-announces to screen readers
   const sr=document.getElementById('srLive'); if(sr){ sr.textContent=''; requestAnimationFrame(()=>{ sr.textContent=msg; }); }
   t.style.opacity=1; clearTimeout(toastTimer); toastTimer=setTimeout(()=>t.style.opacity=0,1600);
@@ -1440,6 +1580,7 @@ function resetGame(full){
     coins=25; levels={speed:1,strength:1}; bought={};
     equippedSpell=null; ownedSpell=null; ownedHat=null; ownedCape=null;
     clearSave(); // FULL RESET clears the persisted progress
+    legends=DEFAULT_LEGENDS.map(l=>({name:l.name,h:l.h})); // legends reset NOW, not on next reload
     const holder=player.userData.hatHolder;
     while(holder.children.length){ const old=holder.children[0]; holder.remove(old); disposeObject(old); }
     player.userData.cape.material.opacity=0;
@@ -1465,27 +1606,56 @@ function resetGame(full){
 // three.js and logs a console warning every load).
 let lastFrameAt=performance.now();
 let legendTimer=0, hudTimer=0;
+// ADAPTIVE QUALITY — if frames run slow (weak phone GPU), step down pixel
+// ratio, then shadow-map size, then shadow refresh rate, instead of
+// letting the whole game crawl; step back up only after a long fast spell.
+let qualityTier=0, frameMsEma=16, qualityCooldown=3, shadowFrame=0;
+function applyQuality(tier){
+  qualityTier=tier;
+  renderer.setPixelRatio([Math.min(devicePixelRatio,1.5),Math.min(devicePixelRatio,1.25),1][tier]);
+  renderer.setSize(innerWidth,innerHeight);
+  const sm=tier===0?1024:512;
+  if(sun.shadow.mapSize.x!==sm){ sun.shadow.mapSize.set(sm,sm); if(sun.shadow.map){ sun.shadow.map.dispose(); sun.shadow.map=null; } }
+  renderer.shadowMap.autoUpdate=tier<2; // tier 2 refreshes shadows every other frame
+}
 function animate(){
   requestAnimationFrame(animate);
   try{
     const nowMs=performance.now();
-    const frameDt=Math.min((nowMs-lastFrameAt)/1000,0.05);
+    const rawDt=Math.max(0,(nowMs-lastFrameAt)/1000);
     lastFrameAt=nowMs;
+    // adaptive quality bookkeeping (real frame time, capped so a tab-switch
+    // hitch does not tank the quality tier)
+    frameMsEma+=(Math.min(rawDt*1000,100)-frameMsEma)*0.05;
+    qualityCooldown-=rawDt;
+    if(qualityCooldown<=0){
+      if(frameMsEma>30&&qualityTier<2){ applyQuality(qualityTier+1); qualityCooldown=4; frameMsEma=16; }
+      else if(frameMsEma<12.5&&qualityTier>0){ applyQuality(qualityTier-1); qualityCooldown=10; frameMsEma=16; }
+    }
+    clouds.forEach(c=>{ c.position.x+=c.userData.speed*Math.min(rawDt,0.05); if(c.position.x>140) c.position.x=-140; });
     // PAUSED behind any overlay: gameplay time (dt) is zero, so AI, pops,
     // projectiles, cooldowns and growth all freeze; only rendering and the
     // camera settle use real frame time. All gameplay rates below are
     // per-second and scaled by dt, so 30/60/120Hz play identically.
     const paused=overlayState!=='none';
-    const dt=paused?0:frameDt;
+    // NO SLOW-MOTION AT LOW FPS: the old 0.05s clamp meant a 10fps phone
+    // played at half speed (prey/chasers unfairly slow, input laggy).
+    // Simulate the real elapsed time (up to 0.2s = 5fps realtime) in
+    // substeps of at most 0.05s so collision/projectile steps stay small;
+    // beyond 0.2s (tab switch) the excess is dropped, never teleported.
+    const frameDt=paused?Math.min(rawDt,0.05):Math.min(rawDt,0.2);
+    const subSteps=paused?1:Math.max(1,Math.min(4,Math.ceil(frameDt/0.05)));
+    for(let subStep=0;subStep<subSteps;subStep++){
+    const dt=paused?0:frameDt/subSteps;
     if(spellCooldown>0){ spellCooldown-=dt; if(spellCooldown<0) spellCooldown=0; }
     if(playerSlowT>0) playerSlowT=Math.max(0,playerSlowT-dt);
     if(playerEscapeT>0) playerEscapeT=Math.max(0,playerEscapeT-dt);
     if(npcSpellGate>0) npcSpellGate=Math.max(0,npcSpellGate-dt);
     if(playing && mana<MANA_MAX) mana=Math.min(MANA_MAX,mana+1.5*dt); // slow trickle; eating is the real refill
     // CAMERA ROTATION — Q/E keys and the held on-screen ⟲/⟳ buttons
-    if(!paused && keys['q']) camYaw += 1.9*frameDt;
-    if(!paused && keys['e']) camYaw -= 1.9*frameDt;
-    if(!paused && rotateDir) camYaw += rotateDir*1.9*frameDt;
+    if(!paused && keys['q']) camYaw += 1.9*dt;
+    if(!paused && keys['e']) camYaw -= 1.9*dt;
+    if(!paused && rotateDir) camYaw += rotateDir*1.9*dt;
     // input combine
     const kv=keyboardVec();
     let ix=inputVec.x, iz=inputVec.z;
@@ -1554,7 +1724,7 @@ function animate(){
     // bunny is lit/shadowed as a whole instead of by a starter-size rig
     const sunDist=Math.max(34,pScale*2.2);
     sun.position.set(playerPos.x+sunDist*0.55,sunDist,playerPos.z+sunDist*0.35);
-    const shadowSpan=Math.max(40,pScale*3.2);
+    const shadowSpan=Math.max(28,pScale*3.2); // tighter shadow frustum: fewer casters, sharper map
     if(Math.abs(sun.shadow.camera.right-shadowSpan)>0.5){ const sc=sun.shadow.camera; sc.left=-shadowSpan; sc.right=shadowSpan; sc.top=shadowSpan; sc.bottom=-shadowSpan; sc.near=1; sc.far=sunDist*3+shadowSpan*2; sc.updateProjectionMatrix(); }
     sun.target.position.set(playerPos.x,0,playerPos.z);
     sun.target.updateMatrixWorld();
@@ -1815,8 +1985,16 @@ function animate(){
     }
     // legends grow
     legendTimer+=dt; if(legendTimer>4){ legendTimer=0; legends.forEach(l=>l.h*= (1+rand(0.001,0.01))); }
-    hudTimer+=dt; if(hudTimer>0.25){ hudTimer=0; updateHUD(); }
-    renderer.render(scene,camera);
+    hudTimer+=dt; if(hudTimer>0.25){ hudTimer=0; updateHUD();
+      ais.forEach(updateAILabel);
+      const cullR=150+pScale*10, cullR2=cullR*cullR;
+      for(let di=0;di<decorCull.length;di++){ const m=decorCull[di]; if(!m.parent) continue; const dx=m.position.x-camera.position.x, dz=m.position.z-camera.position.z; m.visible=(dx*dx+dz*dz)<cullR2; }
+    }
+    if(subStep===subSteps-1){
+      if(qualityTier>=2){ shadowFrame++; renderer.shadowMap.needsUpdate=(shadowFrame%2===0); }
+      renderer.render(scene,camera);
+    }
+    } // end substeps
   }catch(err){
     const e=document.getElementById('err'); e.style.display='block'; e.textContent='Render error: '+err.message;
     console.error(err);
@@ -1841,7 +2019,7 @@ window.addEventListener('resize',()=>{ camera.aspect=innerWidth/innerHeight; cam
 // expose for testing — ONLY with ?debug in the URL (v19): the shipped game
 // carries no cheat/test hooks a player could call from the console.
 if(new URLSearchParams(location.search).has('debug')) window.__bunnys={
-  getState:()=>({playerHeight,coins,playing,gameOver,overlay:overlayState,paused:overlayState!=='none',playerSlowT:+playerSlowT.toFixed(2),playerEscapeT:+playerEscapeT.toFixed(2),rivalSpell:{slowFactor:RIVAL_SLOW_FACTOR,slowSecs:RIVAL_SLOW_SECS,shrink:RIVAL_SHRINK,escapeSecs:RIVAL_ESCAPE_SECS,escapeChaserCap:RIVAL_ESCAPE_CHASER_CAP},hostileProjectiles:projectiles.filter(p=>p.hostile).length,playerPos:{x:+playerPos.x.toFixed(2),z:+playerPos.z.toFixed(2)},cameraFar:Math.round(camera.far),fogNear:Math.round(scene.fog.near),fogFar:Math.round(scene.fog.far),rendererGeometries:renderer.info.memory.geometries,sceneGeometries:(()=>{const set=new Set();scene.traverse(o=>{if(o.geometry)set.add(o.geometry)});return set.size})(),trails:spellTrails.length,rendererTextures:renderer.info.memory.textures,aiCount:ais.length,pickups:pickups.length,projectiles:projectiles.length,blastEffects:blastEffects.length,treeCount:trees.length,cameraPos:{x:+camera.position.x.toFixed(1),y:+camera.position.y.toFixed(1),z:+camera.position.z.toFixed(1)},equippedSpell,spellCooldown,eaten,mana:Math.floor(mana),playerAngle:+playerAngle.toFixed(2),preySprint:3.7,playerBaseSpeed:4.2,rank:allHeights().findIndex(x=>x.me)+1,lbHasPlayer:document.getElementById('lbList').textContent.includes('You'),saved:(()=>{try{return !!localStorage.getItem(SAVE_KEY)}catch(e){return false}})(),restoredSave,world:WORLD,fieldTier,eatThreshold:Math.floor(eatThreshold()),speedBonus:+speedBonus().toFixed(3),strengthBonus:+strengthBonus().toFixed(3),levels:{speed:levels.speed,strength:levels.strength},camYaw:+camYaw.toFixed(2),camZoom:+camZoom.toFixed(2),musicOn,musicStarted,musicStep,bgmPlaying:!bgm.paused,bgmTime:+bgm.currentTime.toFixed(1),sfxLoaded:Object.keys(sfxBuffers).length,voiceOn,voiceSupported:('speechSynthesis' in window),
+  getState:()=>({playerHeight,coins,playing,gameOver,overlay:overlayState,paused:overlayState!=='none',playerSlowT:+playerSlowT.toFixed(2),playerEscapeT:+playerEscapeT.toFixed(2),rivalSpell:{slowFactor:RIVAL_SLOW_FACTOR,slowSecs:RIVAL_SLOW_SECS,shrink:RIVAL_SHRINK,escapeSecs:RIVAL_ESCAPE_SECS,escapeChaserCap:RIVAL_ESCAPE_CHASER_CAP},hostileProjectiles:projectiles.filter(p=>p.hostile).length,playerPos:{x:+playerPos.x.toFixed(2),z:+playerPos.z.toFixed(2)},cameraFar:Math.round(camera.far),fogNear:Math.round(scene.fog.near),fogFar:Math.round(scene.fog.far),rendererGeometries:renderer.info.memory.geometries,qualityTier,frameMs:+frameMsEma.toFixed(1),labelCount:ais.filter(a=>a.label).length,legends:legends.map(l=>({name:l.name,h:l.h})),sceneGeometries:(()=>{const set=new Set();scene.traverse(o=>{if(o.geometry)set.add(o.geometry)});return set.size})(),trails:spellTrails.length,rendererTextures:renderer.info.memory.textures,aiCount:ais.length,pickups:pickups.length,projectiles:projectiles.length,blastEffects:blastEffects.length,treeCount:trees.length,cameraPos:{x:+camera.position.x.toFixed(1),y:+camera.position.y.toFixed(1),z:+camera.position.z.toFixed(1)},equippedSpell,spellCooldown,eaten,mana:Math.floor(mana),playerAngle:+playerAngle.toFixed(2),preySprint:3.7,playerBaseSpeed:4.2,rank:allHeights().findIndex(x=>x.me)+1,lbHasPlayer:document.getElementById('lbList').textContent.includes('You'),saved:(()=>{try{return !!localStorage.getItem(SAVE_KEY)}catch(e){return false}})(),restoredSave,world:WORLD,fieldTier,eatThreshold:Math.floor(eatThreshold()),speedBonus:+speedBonus().toFixed(3),strengthBonus:+strengthBonus().toFixed(3),levels:{speed:levels.speed,strength:levels.strength},camYaw:+camYaw.toFixed(2),camZoom:+camZoom.toFixed(2),musicOn,musicStarted,musicStep,bgmPlaying:!bgm.paused,bgmTime:+bgm.currentTime.toFixed(1),sfxLoaded:Object.keys(sfxBuffers).length,voiceOn,voiceSupported:('speechSynthesis' in window),
     modelState:bunnyModelState, availableClips:Object.keys(bunnyClips),
     playerClip:player.userData.clipName, npcClips:ais.map(a=>a.mesh.userData.clipName),
     playerGait:player.userData.gait, playerSpeed:+player.userData.moveSpeed.toFixed(2), playerEatT:+Math.max(0,player.userData.eatT).toFixed(2),
