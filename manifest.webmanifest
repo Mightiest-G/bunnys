@@ -1,0 +1,17 @@
+{
+ "name": "Bunnys \u2014 Grow Tallest",
+ "short_name": "Bunnys",
+ "start_url": ".",
+ "scope": ".",
+ "display": "standalone",
+ "background_color": "#87c5e8",
+ "theme_color": "#87c5e8",
+ "icons": [
+  {
+   "src": "icon.webp",
+   "sizes": "any",
+   "type": "image/webp",
+   "purpose": "any"
+  }
+ ]
+}
