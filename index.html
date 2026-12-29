@@ -6,7 +6,7 @@
 <meta name="color-scheme" content="light"/>
 <link rel="icon" href="data:,">
 <title>Bunnys — Grow Tallest</title>
-<script src="assets/three.min.js?v=27"></script>
+<script src="assets/three.min.js?v=28"></script>
 <style>
   *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
   html,body{margin:0;height:100%;overflow:hidden;background:#87c5e8;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;user-select:none}
@@ -24,7 +24,7 @@
   #topLeft .sub{font-size:12px;opacity:.9;margin-top:4px;display:flex;gap:4px 10px;flex-wrap:wrap}
   .coin{color:#ffd93d;font-weight:800}
   #progressWrap{grid-area:progress;align-self:start;justify-self:center;width:min(420px,100%);padding:10px 12px 12px;text-align:center;min-width:0}
-  #progressWrap b{font-size:12px;letter-spacing:.08em;text-transform:uppercase}
+  #progressWrap b{font-size:12px;letter-spacing:.08em;text-transform:uppercase;overflow-wrap:anywhere}
   #progressWrap .bar{height:10px;background:rgba(255,255,255,.22);border-radius:999px;overflow:hidden;margin-top:7px}
   #progressBar{height:100%;width:1%;background:linear-gradient(90deg,#7CFC00,#ffe259,#ff7eb3);border-radius:999px;transition:width .3s}
   #progressWrap small{font-size:11px;opacity:.9;overflow-wrap:anywhere}
@@ -81,7 +81,7 @@
   #scrollHint{text-align:center;font-size:12px;font-weight:700;color:#2ea44f;margin:0 0 8px}
   .how ul{margin:4px 0 0;padding-left:16px}
   .how li{margin:2px 0}
-  .badge{display:inline-flex;gap:6px;align-items:center;background:#fff3b0;border:1px solid #f0d264;padding:6px 10px;border-radius:999px;font-size:12px;font-weight:800}
+  .badge{display:inline-flex;gap:6px;align-items:center;max-width:100%;flex-wrap:wrap;overflow-wrap:anywhere;text-align:center;background:#fff3b0;border:1px solid #f0d264;padding:6px 10px;border-radius:999px;font-size:12px;font-weight:800}
   /* shop — sticky header with X + BACK and a sticky footer BACK around a
      scrolling grid, so closing the shop is never a scroll hunt on a phone
      (the old single BACK button sat below 12 items, off-screen). */
@@ -263,6 +263,31 @@
     #startOverlay .card{padding:10px 12px}
     #startOverlay h1{font-size:21px}
     .bigStart{min-height:48px}
+    /* v28 narrow HUD: at ~243-400px the stats + button column squeezed
+       the badge plate and the nowrap spell button clipped. Buttons get
+       their own wrapped row, spell/shop text may wrap, joy shrinks. */
+    #musicBtn,#voiceBtn,#boardBtn{font-size:11px;padding:7px 9px}
+    #topLeft .height{font-size:19px}
+    #progressWrap b{font-size:11px}
+    #shopBtn,#spellBtn{white-space:normal;font-size:12px;padding:10px}
+    #joy{width:84px;height:84px}
+    #joyKnob{width:40px;height:40px;left:22px;top:22px}
+    .actions{max-width:calc(100vw - 112px)}
+    #eatHint{display:none !important}
+    .badge{font-size:11px;padding:5px 8px}
+  }
+  @media(max-width:340px){
+    /* ~243px class: stats and buttons cannot share a row at all */
+    #topHud{grid-template-columns:minmax(0,1fr);grid-template-areas:"stats" "buttons" "progress" "board" "toast"}
+    #hudButtons{flex-direction:row;flex-wrap:wrap;align-items:flex-start}
+    #musicBtn,#voiceBtn,#boardBtn{max-width:none}
+    #camControls{bottom:calc(120px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)))}
+  }
+  button:focus-visible,[tabindex]:focus-visible{outline:3px solid #17220f;outline-offset:2px}
+  canvas:focus-visible{outline:3px solid #fff;outline-offset:-3px}
+  @media(prefers-reduced-motion:reduce){
+    *,*::before,*::after{transition-duration:.01ms !important;animation-duration:.01ms !important;animation-iteration-count:1 !important}
+    .btn:active,#musicBtn:active,#voiceBtn:active,#boardBtn:active{transform:none}
   }
 
 </style>
@@ -333,7 +358,7 @@
         </ul>
       </div>
     </div>
-    <p style="font-size:13px">💡 Fair opening: nearby bunnys are smaller than you; only 3 of the 16 opening bunnys are a little bigger, and they start far away — no giants. Past 250 / 750 / 2,000 / 5,000 / 25,000 / 100,000 ft the field grows and gets meaner (then it tops out). A rival's purple orb slows you briefly and shrinks you about 2%, but chasers slow right down for 2 seconds after a hit — slower than even your slowed hop — so you can genuinely outrun them and escape. Dodge it anyway! Fleeing prey sprint at 3.7 — slower than your 4.2 hop, and the joystick's rim is full speed — and tire out, so a straight chase catches them. Your height, coins, upgrades, spells and leaderboard legends save on this device and restore when you come back; FULL RESET (after being popped) clears the save. (v27)</p>
+    <p style="font-size:13px">💡 Fair opening: nearby bunnys are smaller than you; only 3 of the 16 opening bunnys are a little bigger, and they start far away — no giants. Past 250 / 750 / 2,000 / 5,000 / 25,000 / 100,000 ft the field grows and gets meaner (then it tops out). A rival's purple orb slows you briefly and shrinks you about 2%, but chasers slow right down for 2 seconds after a hit — slower than even your slowed hop — so you can genuinely outrun them and escape. Dodge it anyway! Fleeing prey sprint at 3.7 — slower than your 4.2 hop, and the joystick's rim is full speed — and tire out, so a straight chase catches them. Your height, coins, upgrades, spells and leaderboard legends save on this device and restore when you come back; FULL RESET (after being popped) clears the save. (v28)</p>
     </div>
     <div class="startFooter">
       <p id="scrollHint" hidden>↓ Scroll the card for the rest of the rules ↓</p>
@@ -398,7 +423,7 @@ window.addEventListener('unhandledrejection',function(e){var el=document.getElem
 // "Ice Spell Freeze", "Lightning Strike", "Level Up Chime", "Defeat Stinger".
 // BGM: Rich Integrity Music "Grasslands" instrumental, 72s gentle loop.
 let actx=null, sfxGain=null;
-const SFX_FILES={eatSip:'assets/audio/eat-sip.mp3?v=27',eatDrink:'assets/audio/eat-drink.mp3?v=27',coin:'assets/audio/coin.mp3?v=27',buy:'assets/audio/buy.mp3?v=27',pop:'assets/audio/pop.mp3?v=27',squeak:'assets/audio/squeak.mp3?v=27',spell:'assets/audio/spell.mp3?v=27',spellFire:'assets/audio/spell-fire.mp3?v=27',spellIce:'assets/audio/spell-ice.mp3?v=27',spellBolt:'assets/audio/spell-bolt.mp3?v=27',start:'assets/audio/start-chime.mp3?v=27',defeat:'assets/audio/defeat.mp3?v=27'}; // v25: SFX versioned like BGM/GLB — no stale cached sounds
+const SFX_FILES={eatSip:'assets/audio/eat-sip.mp3?v=28',eatDrink:'assets/audio/eat-drink.mp3?v=28',coin:'assets/audio/coin.mp3?v=28',buy:'assets/audio/buy.mp3?v=28',pop:'assets/audio/pop.mp3?v=28',squeak:'assets/audio/squeak.mp3?v=28',spell:'assets/audio/spell.mp3?v=28',spellFire:'assets/audio/spell-fire.mp3?v=28',spellIce:'assets/audio/spell-ice.mp3?v=28',spellBolt:'assets/audio/spell-bolt.mp3?v=28',start:'assets/audio/start-chime.mp3?v=28',defeat:'assets/audio/defeat.mp3?v=28'}; // v25: SFX versioned like BGM/GLB — no stale cached sounds
 const sfxBuffers={}, sfxRaw={};
 Object.keys(SFX_FILES).forEach(k=>{ fetch(SFX_FILES[k]).then(r=>{ if(!r.ok) throw new Error('sfx '+r.status); return r.arrayBuffer(); }).then(b=>{ sfxRaw[k]=b; decodeSfx(k); }).catch(()=>{}); });
 function decodeSfx(k){ if(!actx||!sfxRaw[k]||sfxBuffers[k]) return; const raw=sfxRaw[k]; delete sfxRaw[k]; actx.decodeAudioData(raw).then(buf=>{ sfxBuffers[k]=buf; }).catch(()=>{}); }
@@ -418,7 +443,7 @@ function sDefeat(){ playSfx('pop',0.9); playSfx('defeat',0.85); }
 // Starts on START HOPPING; the HUD 🎵 button toggles it with a short fade,
 // pausing the track so toggling back on resumes where it left off.
 let musicOn=true, musicStarted=false, musicStep=0;
-const bgm=new Audio('assets/audio/bgm-grasslands.mp3?v=27');
+const bgm=new Audio('assets/audio/bgm-grasslands.mp3?v=28');
 bgm.loop=true; bgm.preload='auto'; bgm.volume=0;
 let bgmFade=null;
 function fadeBgm(target){ clearInterval(bgmFade); bgmFade=setInterval(()=>{ const d=target-bgm.volume; if(Math.abs(d)<0.02){ bgm.volume=target; clearInterval(bgmFade); if(target===0) bgm.pause(); } else bgm.volume+=d*0.25; },50); }
@@ -496,8 +521,12 @@ renderer.setPixelRatio(Math.min(devicePixelRatio,1.5)); // capped: 1.75x on phon
 renderer.shadowMap.enabled=true;
 renderer.shadowMap.type=THREE.PCFShadowMap;
 if('outputColorSpace' in renderer && THREE.SRGBColorSpace) renderer.outputColorSpace=THREE.SRGBColorSpace;
-renderer.domElement.setAttribute('role','img');
-renderer.domElement.setAttribute('aria-label','3D cherry-blossom field. Your grey bunny hops around eating dots, carrots and smaller bunnys to grow taller.');
+renderer.domElement.setAttribute('role','application');
+renderer.domElement.setAttribute('tabindex','0');
+renderer.domElement.setAttribute('aria-label','3D cherry-blossom field. Your grey bunny hops around eating dots, carrots and smaller bunnys to grow taller. Drag or use W A S D or arrow keys to hop, Q and E rotate the camera, plus and minus zoom, Space casts your spell.');
+const REDUCED_MOTION=window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)');
+let reducedMotion=!!(REDUCED_MOTION&&REDUCED_MOTION.matches);
+if(REDUCED_MOTION&&REDUCED_MOTION.addEventListener) REDUCED_MOTION.addEventListener('change',e=>{ reducedMotion=e.matches; });
 container.appendChild(renderer.domElement);
 
 // SHARED GEOMETRY / MATERIAL CACHES — every procedural bunny, tree, flower
@@ -697,7 +726,7 @@ function attachRiggedBunny(g){
 }
 function loadBunnyModel(){
   try{
-    new THREE.GLTFLoader().load('assets/models/bunny.glb?v=27',gltf=>{
+    new THREE.GLTFLoader().load('assets/models/bunny.glb?v=28',gltf=>{
       bunnyModel=gltf.scene;
       bunnyClips={};
       (gltf.animations||[]).forEach(c=>{
@@ -1222,12 +1251,13 @@ function updateAILabel(ai){
   // Width now tracks camera distance (~15% of it), floored for nearby
   // small bunnys and capped so a far label never fills the screen.
   const labelW=Math.max(1.2,Math.min(48,camDistLabel*0.15));
-  sp.scale.set(labelW/aiScale,labelW*0.25/aiScale,1); sp.position.y=2.8;
+  sp.scale.set(labelW/aiScale,labelW*0.25/aiScale,1); // position.y owned by declutterLabels (stagger smoothing)
   sp.userData.labelW=labelW; sp.userData.aiScale=aiScale; sp.userData.camDist=camDistLabel;
   const labelDist=ai.pos.distanceTo(playerPos);
   const labelRange=110+Math.min(140,scaleFor(playerHeight)*2);
-  sp.visible=labelDist<labelRange;
-  if(sp.material) sp.material.opacity=labelDist>labelRange*0.75?0.45:1;
+  // hysteresis: a bunny hovering at the range edge must not flicker
+  sp.visible=labelDist<(sp.visible?labelRange*1.06:labelRange*0.94);
+  sp.userData.baseOpacity=labelDist>labelRange*0.75?0.45:1;
   if(!sp.visible) return;
   const threat=isThreat(ai);
   const text=ai.name+'  '+fmt(ai.height)+' ft';
@@ -1241,9 +1271,13 @@ function updateAILabel(ai){
   x.beginPath();
   if(x.roundRect) x.roundRect(4,8,248,48,14); else x.rect(4,8,248,48);
   x.fill(); x.stroke();
-  x.fillStyle='#ffffff'; x.font='800 27px system-ui,sans-serif';
+  x.fillStyle='#ffffff';
   x.textAlign='center'; x.textBaseline='middle';
-  x.fillText(text,128,33,238);
+  // shrink the font to fit instead of condensing/clipping long
+  // name+height text against the 256px label canvas
+  let fontPx=27; x.font='800 '+fontPx+'px system-ui,sans-serif';
+  while(fontPx>13 && x.measureText(text).width>238){ fontPx-=2; x.font='800 '+fontPx+'px system-ui,sans-serif'; }
+  x.fillText(text,128,33);
   sp.userData.tex.needsUpdate=true;
 }
 
@@ -1253,34 +1287,65 @@ function updateAILabel(ai){
 // would cover a kept one first staggers upward (up to 2 steps), and
 // only fades (never fully hides a threat) if it still collides.
 const _labelV=(typeof THREE!=='undefined')?new THREE.Vector3():null;
+// v28: pooled item/kept records — declutter runs every frame and used
+// to allocate an object per label plus a kept-box per placement, which
+// fed GC hitches on phones. Records are reused across frames.
+const _labelItems=[], _labelKept=[];
 function declutterLabels(){
   if(!_labelV||!camera) return;
-  const items=[];
+  let n=0;
+  const labelRange=110+Math.min(140,scaleFor(playerHeight)*2);
   for(const ai of ais){
     const sp=ai.label; if(!sp||!sp.visible||!sp.userData.labelW) continue;
     const aiScale=sp.userData.aiScale||1, labelW=sp.userData.labelW;
     _labelV.set(ai.pos.x,2.8*aiScale,ai.pos.z).project(camera);
-    if(_labelV.z>1||_labelV.z<-1){ sp.visible=false; continue; }
+    // Behind the camera: skip this frame, but do NOT hide the sprite —
+    // updateAILabel only re-shows it on the 4x/sec HUD tick, so hiding
+    // here made labels blink out for up to 250ms after a camera swing.
+    if(_labelV.z>1||_labelV.z<-1) continue;
     const dist=Math.max(1,sp.userData.camDist||ai.pos.distanceTo(camera.position));
     const visH=2*dist*Math.tan((camera.fov*Math.PI/180)/2);
-    const hFrac=(labelW*0.25)/visH, wFrac=labelW/(visH*Math.max(0.3,camera.aspect));
-    items.push({ai,sp,x:(_labelV.x+1)/2,y:(1-_labelV.y)/2,w:wFrac,h:hFrac,
-      threat:isThreat(ai),d:ai.pos.distanceTo(playerPos),aiScale,labelW});
+    const it=_labelItems[n]||(_labelItems[n]={});
+    it.ai=ai; it.sp=sp; it.x=(_labelV.x+1)/2; it.y=(1-_labelV.y)/2;
+    it.w=labelW/(visH*Math.max(0.3,camera.aspect)); it.h=(labelW*0.25)/visH;
+    it.threat=isThreat(ai);
+    const dx=ai.pos.x-playerPos.x, dz=ai.pos.z-playerPos.z;
+    it.d2=dx*dx+dz*dz; it.aiScale=aiScale; it.labelW=labelW;
+    n++;
   }
-  items.sort((a,b)=>(b.threat-a.threat)||(a.d-b.d));
-  const kept=[];
+  const items=_labelItems.slice(0,n);
+  items.sort((a,b)=>(b.threat-a.threat)||(a.d2-b.d2));
+  let keptN=0;
   for(const it of items){
     let level=0,placed=false;
     for(;level<=2;level++){
       const y=it.y-level*it.h*1.08;
-      const hit=kept.some(k=>Math.abs(k.x-it.x)<(k.w+it.w)/2*0.92 && Math.abs(k.y-y)<(k.h+it.h)/2*0.92);
-      if(!hit){ kept.push({x:it.x,y,w:it.w,h:it.h}); placed=true; break; }
+      let hit=false;
+      for(let ki=0;ki<keptN;ki++){ const k=_labelKept[ki];
+        if(Math.abs(k.x-it.x)<(k.w+it.w)/2*0.92 && Math.abs(k.y-y)<(k.h+it.h)/2*0.92){ hit=true; break; } }
+      if(!hit){ const k=_labelKept[keptN]||(_labelKept[keptN]={});
+        k.x=it.x; k.y=y; k.w=it.w; k.h=it.h; keptN++; placed=true; break; }
     }
     if(!placed) level=2;
-    it.sp.position.y=2.8+level*(it.labelW*0.25/it.aiScale)*1.08;
-    if(it.sp.material){
-      const base=it.d>(110+Math.min(140,scaleFor(playerHeight)*2))*0.75?0.45:1;
-      it.sp.material.opacity=placed?base:(it.threat?Math.max(0.55,base):0.16);
+    const sp=it.sp;
+    // Smooth stagger + opacity toward their targets: sort order flips
+    // between near-equal labels used to snap levels/alpha every frame.
+    const targetY=2.8+level*(it.labelW*0.25/it.aiScale)*1.08;
+    sp.position.y+=(targetY-sp.position.y)*0.35;
+    if(Math.abs(targetY-sp.position.y)<0.01) sp.position.y=targetY;
+    // Edge clamp: shift the sprite centre so a label at the screen
+    // edge slides back into view instead of clipping half its text.
+    const halfW=it.w/2, halfH=it.h/2;
+    let cx=0.5, cy=0.5;
+    if(it.w<1){ if(it.x<halfW) cx=0.5-(halfW-it.x)/it.w; else if(it.x>1-halfW) cx=0.5+(it.x-(1-halfW))/it.w; }
+    const topY=it.y-level*it.h*1.08;
+    if(it.h<1 && topY<halfH) cy=0.5+(halfH-topY)/it.h;
+    if(sp.center){ sp.center.x+=(cx-sp.center.x)*0.35; sp.center.y+=(cy-sp.center.y)*0.35; }
+    if(sp.material){
+      const base=sp.userData.baseOpacity!=null?sp.userData.baseOpacity:(Math.sqrt(it.d2)>labelRange*0.75?0.45:1);
+      const target=placed?base:(it.threat?Math.max(0.55,base):0.16);
+      sp.material.opacity+=(target-sp.material.opacity)*0.3;
+      if(Math.abs(target-sp.material.opacity)<0.01) sp.material.opacity=target;
     }
   }
 }
@@ -1536,15 +1601,20 @@ function updateHUD(){
   const track=document.getElementById('progressTrack');
   if(track){ track.setAttribute('aria-valuenow',String(Math.round(pct))); track.setAttribute('aria-valuetext',progressText.textContent); }
   const arr=allHeights();
-  const rank=arr.findIndex(x=>x.me)+1; rankVal.textContent='Rank #'+rank+' • Field '+WORLD;
+  // v28 competition ranking: equal heights share a rank (findIndex gave
+  // tied bunnys different ranks depending on sort order).
+  const rank=1+arr.filter(x=>!x.me&&x.h>playerHeight).length;
+  rankVal.textContent='Rank #'+rank+' • Field '+WORLD;
   // only rewrite the leaderboard / spell button when their text actually
   // changed — updateHUD runs 4x/sec and needless DOM churn can make screen
   // readers re-announce a focused button
   // Top 6 + your own row with your real rank, so you are always on the
   // board even when the legends/AI fill the top spots.
   const topRows=arr.slice(0,6);
-  const lbRows=topRows.some(x=>x.me)?arr.slice(0,7).map((x,i)=>({x,rank:i+1})):topRows.map((x,i)=>({x,rank:i+1})).concat([{x:arr[rank-1],rank}]);
-  const lbGap=!topRows.some(x=>x.me)&&rank>7; // ranks between the top 6 and you are skipped — say so
+  const rowRank=x=>1+arr.filter(y=>y.h>x.h).length;
+  const meRow=arr.find(x=>x.me);
+  const lbRows=topRows.some(x=>x.me)?arr.slice(0,7).map(x=>({x,rank:rowRank(x)})):topRows.map(x=>({x,rank:rowRank(x)})).concat([{x:meRow,rank}]);
+  const lbGap=!topRows.some(x=>x.me)&&arr.indexOf(meRow)>6; // ranks between the top 6 and you are skipped — say so
   const lbHtml=lbRows.map((r,i)=>((lbGap&&i===lbRows.length-1)?'<li aria-hidden="true" style="list-style:none;opacity:.6">⋯</li>':'')+'<li value="'+r.rank+'" class="'+(r.x.me?'me meRow':'')+'">'+escHtml(r.x.name)+' — <b>'+fmt(r.x.h)+' ft</b>'+(r.x.me?' (rank #'+r.rank+')':'')+'</li>').join('');
   if(lbHtml!==updateHUD._lb){ updateHUD._lb=lbHtml; lbList.innerHTML=lbHtml; }
   const sb=document.getElementById('spellBtn'); const _k=spellKind(); const _cost=_k?SPELL_RULES[_k].mana:0;
@@ -1773,6 +1843,7 @@ function resetGame(full){
   toast(full?'↺ Full reset — fresh bunny, 25 coins, no upgrades!':'🐰 New run at 45 ft — coins & upgrades kept!');
 }
 
+const _camTarget=new THREE.Vector3(),_camDesired=new THREE.Vector3(),_camAb=new THREE.Vector3(),_camDir=new THREE.Vector3(),_camPerp=new THREE.Vector3(),_camAc=new THREE.Vector3(),_camClosest=new THREE.Vector3(),_camSigned=new THREE.Vector3(); // v28 pooled camera vectors (was 8 allocations/substep)
 // MAIN LOOP — own frame clock (THREE.Clock is deprecated in the bundled
 // three.js and logs a console warning every load).
 let lastFrameAt=performance.now();
@@ -1803,7 +1874,7 @@ function animate(){
       if(frameMsEma>30&&qualityTier<2){ applyQuality(qualityTier+1); qualityCooldown=4; frameMsEma=16; }
       else if(frameMsEma<12.5&&qualityTier>0){ applyQuality(qualityTier-1); qualityCooldown=10; frameMsEma=16; }
     }
-    clouds.forEach(c=>{ c.position.x+=c.userData.speed*Math.min(rawDt,0.05); if(c.position.x>140) c.position.x=-140; });
+    if(!reducedMotion) clouds.forEach(c=>{ c.position.x+=c.userData.speed*Math.min(rawDt,0.05); if(c.position.x>140) c.position.x=-140; });
     // PAUSED behind any overlay: gameplay time (dt) is zero, so AI, pops,
     // projectiles, cooldowns and growth all freeze; only rendering and the
     // camera settle use real frame time. All gameplay rates below are
@@ -1870,7 +1941,7 @@ function animate(){
     // smooth rotation
     let da=playerAngle - player.rotation.y; while(da>Math.PI) da-=Math.PI*2; while(da<-Math.PI) da+=Math.PI*2; player.rotation.y+=da*(1-Math.exp(-11.9*dt)); // frame-rate independent (was 0.18/frame at 60Hz)
     // cape flutter
-    if(player.userData.cape.material.opacity>0){ player.userData.cape.rotation.x=(player.userData.capeBaseX||0.25)+Math.sin(hopT*1.4)*0.18; }
+    if(player.userData.cape.material.opacity>0){ player.userData.cape.rotation.x=(player.userData.capeBaseX||0.25)+(reducedMotion?0:Math.sin(hopT*1.4)*0.18); }
     // clip state machine (idle/hop/eat) from movement speed; procedural
     // fallback also flops ears / kicks legs in time with the hop. Skipped
     // entirely while paused — running it with speed 0 would switch the
@@ -1883,7 +1954,7 @@ function animate(){
     // the player's manual camZoom on top of that.
     const aspectF=Math.max(1,Math.min(1.55,1.05/(innerWidth/Math.max(1,innerHeight)))); // portrait phones pull back further
     const camDist= camDistFor(pScale) * camZoom * aspectF;
-    const camTarget=new THREE.Vector3(playerPos.x, 0.45+pScale*0.95, playerPos.z);
+    const camTarget=_camTarget.set(playerPos.x, 0.45+pScale*0.95, playerPos.z);
     // FAR PLANE / FOG scale with the pull-back: past ~5,000 ft camDist keeps
     // growing (no height cap), so a fixed far plane would eventually clip
     // the bunny itself. Fog fades the field edge before the far plane.
@@ -1899,7 +1970,7 @@ function animate(){
     if(Math.abs(sun.shadow.camera.right-shadowSpan)>0.5){ const sc=sun.shadow.camera; sc.left=-shadowSpan; sc.right=shadowSpan; sc.top=shadowSpan; sc.bottom=-shadowSpan; sc.near=1; sc.far=sunDist*3+shadowSpan*2; sc.updateProjectionMatrix(); }
     sun.target.position.set(playerPos.x,0,playerPos.z);
     sun.target.updateMatrixWorld();
-    const desired=new THREE.Vector3(playerPos.x + Math.sin(camYaw)*camDist, camDist*0.66, playerPos.z + Math.cos(camYaw)*camDist);
+    const desired=_camDesired.set(playerPos.x + Math.sin(camYaw)*camDist, camDist*0.66, playerPos.z + Math.cos(camYaw)*camDist);
     // TREE OCCLUSION STEERING — if a tree canopy sits on the camera→player
     // sight line, steer the desired camera position sideways (and lift it a
     // little) until the line clears the canopy, so a tall bunny walking
@@ -1907,27 +1978,27 @@ function animate(){
     // the pull-back distance (camDistFor × camZoom) is untouched.
     {
       let avoidX=0, avoidZ=0, lift=0;
-      const ab=new THREE.Vector3().subVectors(camTarget, desired);
+      const ab=_camAb.subVectors(camTarget, desired);
       const abLen2=ab.lengthSq();
       if(abLen2>0.001){
-        const dirFlat=new THREE.Vector3(ab.x,0,ab.z);
+        const dirFlat=_camDir.set(ab.x,0,ab.z);
         if(dirFlat.lengthSq()>0.001){
           dirFlat.normalize();
-          const perp=new THREE.Vector3(-dirFlat.z,0,dirFlat.x);
+          const perp=_camPerp.set(-dirFlat.z,0,dirFlat.x);
           for(let ti=0;ti<trees.length;ti++){
             const tr=trees[ti];
             const tdx=tr.x-playerPos.x, tdz=tr.z-playerPos.z;
             const reach=camDist+tr.canopyRadius+4;
             if(tdx*tdx+tdz*tdz > reach*reach) continue;
             const c=tr.canopyCenter;
-            const ac=new THREE.Vector3().subVectors(c, desired);
+            const ac=_camAc.subVectors(c, desired);
             let tt=ac.dot(ab)/abLen2; tt=Math.max(0,Math.min(1,tt));
             if(tt<0.04||tt>0.96) continue; // canopy behind the camera or past the player
-            const closest=new THREE.Vector3().copy(desired).addScaledVector(ab,tt);
+            const closest=_camClosest.copy(desired).addScaledVector(ab,tt);
             const distC=closest.distanceTo(c);
             const clearR=tr.canopyRadius+0.6;
             if(distC<clearR){
-              const signed=new THREE.Vector3().subVectors(c,closest).dot(perp);
+              const signed=_camSigned.subVectors(c,closest).dot(perp);
               const side=signed>=0?1:-1;
               const need=Math.min((clearR-distC)/Math.max(0.3,1-tt), 10);
               avoidX+=-side*perp.x*need;
@@ -1941,7 +2012,7 @@ function animate(){
     }
     // Camera settles behind the start card, but freezes with the world
     // behind the shop / game-over overlays (dt is 0 there).
-    camera.position.lerp(desired,1-Math.exp(-5*(overlayState==='start'?frameDt:dt)));
+    camera.position.lerp(desired,reducedMotion?1:1-Math.exp(-5*(overlayState==='start'?frameDt:dt)));
     camera.lookAt(camTarget);
 
     // PICKUPS — generous eat radius so hops reliably collect dots/carrots.
@@ -1949,7 +2020,7 @@ function animate(){
     const pickupScale=Math.max(1,Math.min(20,Math.pow(pScale,0.75))); // v26: cap 9 still vanished at giant (72x) camera distance — dots/carrots now stay readable
     for(let i=pickups.length-1;i>=0;i--){
       if(paused) break; // frozen behind an overlay
-      const p=pickups[i]; if(Math.abs((p._vs||0)-pickupScale)>0.01){ p._vs=pickupScale; p.mesh.scale.setScalar(pickupScale); } p.bob+=dt*3; p.mesh.position.y=0; if(p.inner) p.inner.position.y= p.isCarrot?0:0.45+Math.sin(p.bob)*0.12; p.mesh.rotation.y+=dt*0.8;
+      const p=pickups[i]; if(Math.abs((p._vs||0)-pickupScale)>0.01){ p._vs=pickupScale; p.mesh.scale.setScalar(pickupScale); } if(!reducedMotion){ p.bob+=dt*3; p.mesh.rotation.y+=dt*0.8; } p.mesh.position.y=0; if(p.inner) p.inner.position.y= p.isCarrot?0:0.45+(reducedMotion?0:Math.sin(p.bob)*0.12);
       const pdx=p.mesh.position.x-playerPos.x, pdz=p.mesh.position.z-playerPos.z;
       const pDist=Math.hypot(pdx,pdz);
       const eatRadius=Math.min(30, Math.max((p.isCarrot?2.5:2.9)*Math.sqrt(pScale)+1.15, bodyRadius(pScale))); // v24 capped: never wider than the field
@@ -2192,7 +2263,7 @@ window.addEventListener('resize',()=>{ camera.aspect=innerWidth/innerHeight; cam
 // expose for testing — ONLY ?debug on localhost (v24): the shipped
 // site carries no cheat/test hooks a player could call from console.
 if(new URLSearchParams(location.search).has('debug') && /^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname)) window.__bunnys={
-  getState:()=>({playerHeight,coins,playing,gameOver,overlay:overlayState,paused:overlayState!=='none',playerSlowT:+playerSlowT.toFixed(2),playerEscapeT:+playerEscapeT.toFixed(2),rivalSpell:{slowFactor:RIVAL_SLOW_FACTOR,slowSecs:RIVAL_SLOW_SECS,shrink:RIVAL_SHRINK,escapeSecs:RIVAL_ESCAPE_SECS,escapeChaserCap:RIVAL_ESCAPE_CHASER_CAP},hostileProjectiles:projectiles.filter(p=>p.hostile).length,playerPos:{x:+playerPos.x.toFixed(2),z:+playerPos.z.toFixed(2)},cameraFar:Math.round(camera.far),fogNear:Math.round(scene.fog.near),fogFar:Math.round(scene.fog.far),rendererGeometries:renderer.info.memory.geometries,qualityTier,frameMs:+frameMsEma.toFixed(1),labelCount:ais.filter(a=>a.label).length,legends:legends.map(l=>({name:l.name,h:l.h})),sceneGeometries:(()=>{const set=new Set();scene.traverse(o=>{if(o.geometry)set.add(o.geometry)});return set.size})(),trails:spellTrails.length,rendererTextures:renderer.info.memory.textures,aiCount:ais.length,pickups:pickups.length,projectiles:projectiles.length,blastEffects:blastEffects.length,treeCount:trees.length,cameraPos:{x:+camera.position.x.toFixed(1),y:+camera.position.y.toFixed(1),z:+camera.position.z.toFixed(1)},equippedSpell,spellCooldown,eaten,mana:Math.floor(mana),playerAngle:+playerAngle.toFixed(2),preySprint:3.7,playerBaseSpeed:4.2,rank:allHeights().findIndex(x=>x.me)+1,lbHasPlayer:document.getElementById('lbList').textContent.includes('You'),saved:(()=>{try{return !!localStorage.getItem(SAVE_KEY)}catch(e){return false}})(),restoredSave,world:WORLD,fieldTier,eatThreshold:Math.floor(eatThreshold()),speedBonus:+speedBonus().toFixed(3),strengthBonus:+strengthBonus().toFixed(3),levels:{speed:levels.speed,strength:levels.strength},camYaw:+camYaw.toFixed(2),camZoom:+camZoom.toFixed(2),musicOn,musicStarted,musicStep,bgmPlaying:!bgm.paused,bgmTime:+bgm.currentTime.toFixed(1),sfxLoaded:Object.keys(sfxBuffers).length,voiceOn,voiceSupported:('speechSynthesis' in window),
+  getState:()=>({playerHeight,coins,playing,gameOver,overlay:overlayState,paused:overlayState!=='none',playerSlowT:+playerSlowT.toFixed(2),playerEscapeT:+playerEscapeT.toFixed(2),rivalSpell:{slowFactor:RIVAL_SLOW_FACTOR,slowSecs:RIVAL_SLOW_SECS,shrink:RIVAL_SHRINK,escapeSecs:RIVAL_ESCAPE_SECS,escapeChaserCap:RIVAL_ESCAPE_CHASER_CAP},hostileProjectiles:projectiles.filter(p=>p.hostile).length,playerPos:{x:+playerPos.x.toFixed(2),z:+playerPos.z.toFixed(2)},cameraFar:Math.round(camera.far),fogNear:Math.round(scene.fog.near),fogFar:Math.round(scene.fog.far),rendererGeometries:renderer.info.memory.geometries,qualityTier,frameMs:+frameMsEma.toFixed(1),labelCount:ais.filter(a=>a.label).length,legends:legends.map(l=>({name:l.name,h:l.h})),sceneGeometries:(()=>{const set=new Set();scene.traverse(o=>{if(o.geometry)set.add(o.geometry)});return set.size})(),trails:spellTrails.length,rendererTextures:renderer.info.memory.textures,aiCount:ais.length,pickups:pickups.length,projectiles:projectiles.length,blastEffects:blastEffects.length,treeCount:trees.length,cameraPos:{x:+camera.position.x.toFixed(1),y:+camera.position.y.toFixed(1),z:+camera.position.z.toFixed(1)},equippedSpell,spellCooldown,eaten,mana:Math.floor(mana),playerAngle:+playerAngle.toFixed(2),preySprint:3.7,playerBaseSpeed:4.2,rank:1+allHeights().filter(x=>!x.me&&x.h>playerHeight).length,lbHasPlayer:document.getElementById('lbList').textContent.includes('You'),saved:(()=>{try{return !!localStorage.getItem(SAVE_KEY)}catch(e){return false}})(),restoredSave,world:WORLD,fieldTier,eatThreshold:Math.floor(eatThreshold()),speedBonus:+speedBonus().toFixed(3),strengthBonus:+strengthBonus().toFixed(3),levels:{speed:levels.speed,strength:levels.strength},camYaw:+camYaw.toFixed(2),camZoom:+camZoom.toFixed(2),musicOn,musicStarted,musicStep,bgmPlaying:!bgm.paused,bgmTime:+bgm.currentTime.toFixed(1),sfxLoaded:Object.keys(sfxBuffers).length,voiceOn,voiceSupported:('speechSynthesis' in window),
     modelState:bunnyModelState, availableClips:Object.keys(bunnyClips),
     playerClip:player.userData.clipName, npcClips:ais.map(a=>a.mesh.userData.clipName),
     playerGait:player.userData.gait, playerSpeed:+player.userData.moveSpeed.toFixed(2), playerEatT:+Math.max(0,player.userData.eatT).toFixed(2),
