@@ -6,7 +6,7 @@
 <meta name="color-scheme" content="light"/>
 <link rel="icon" href="data:,">
 <title>Bunnys — Grow Tallest</title>
-<script src="assets/three.min.js?v=26"></script>
+<script src="assets/three.min.js?v=27"></script>
 <style>
   *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
   html,body{margin:0;height:100%;overflow:hidden;background:#87c5e8;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;user-select:none}
@@ -219,6 +219,52 @@
     #toast{top:132px}
     #hudButtons{flex-direction:row}
   }
+  /* v27: 568px landscape HUD no longer covers the spawn area. The v26
+     two-row HUD (stats+buttons, then progress) ate ~120px of a 320px
+     screen — the player spawned under it. One slim row now: compact
+     stats, slim progress (badge title + bar; detail line steps aside
+     at this size, it is back in portrait/taller screens), 44px
+     buttons. HUD bottom lands ~64px, spawn centre stays visible. */
+  @media(max-height:500px) and (min-width:560px) and (max-width:680px){
+    #topHud{grid-template-columns:minmax(0,auto) minmax(0,1fr) auto;grid-template-areas:"stats progress buttons" "board board board";gap:5px 7px;top:6px;left:6px;right:6px}
+    #topLeft{padding:5px 8px}
+    #topLeft .height{font-size:16px}
+    #topLeft .sub{font-size:9.5px;gap:1px 6px;flex-wrap:nowrap;white-space:nowrap}
+    #progressWrap{padding:5px 8px 6px;align-self:start}
+    #progressWrap b{font-size:10.5px;white-space:nowrap}
+    #progressWrap .bar{height:6px;margin-top:4px}
+    #progressWrap small{display:none}
+    #hudButtons{flex-direction:row;gap:5px}
+    #musicBtn,#voiceBtn,#boardBtn{min-height:44px;padding:6px 8px;font-size:10.5px}
+    #toast{top:72px}
+    #leaderboard{padding:5px 8px}
+  }
+  /* v27 start card on small/short screens: rules region is a real
+     touch-scroll well (pan-y, contained, visible scrollbar), the
+     footer shrinks so START is always reachable without scrolling,
+     and the card never exceeds the viewport. */
+  .startScroll{touch-action:pan-y;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:rgba(46,164,79,.7) transparent}
+  .startScroll::-webkit-scrollbar{width:6px}
+  .startScroll::-webkit-scrollbar-thumb{background:rgba(46,164,79,.55);border-radius:999px}
+  @media(max-height:560px){
+    #startOverlay{padding:8px}
+    #startOverlay .card{max-height:calc(100dvh - 16px - max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)));padding:10px 14px}
+    #startOverlay h1{font-size:20px}
+    #startOverlay .badge{font-size:10.5px;padding:3px 8px}
+    #startOverlay .card p{font-size:12px;margin:5px 0}
+    #startOverlay .how{gap:6px;margin:6px 0}
+    #startOverlay .how div{padding:6px 8px;font-size:11px}
+    .startFooter{padding-top:7px}
+    .startFooter>p:last-child{display:none}
+    #scrollHint{margin:0 0 5px}
+    .bigStart{padding:12px;font-size:16px;min-height:48px}
+  }
+  @media(max-width:400px){
+    #startOverlay .card{padding:10px 12px}
+    #startOverlay h1{font-size:21px}
+    .bigStart{min-height:48px}
+  }
+
 </style>
 <link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#87c5e8"></head>
 <body>
@@ -287,7 +333,7 @@
         </ul>
       </div>
     </div>
-    <p style="font-size:13px">💡 Fair opening: nearby bunnys are smaller than you; only 3 of the 16 opening bunnys are a little bigger, and they start far away — no giants. Past 250 / 750 / 2,000 / 5,000 / 25,000 / 100,000 ft the field grows and gets meaner (then it tops out). A rival's purple orb slows you briefly and shrinks you about 2%, but chasers slow right down for 2 seconds after a hit — slower than even your slowed hop — so you can genuinely outrun them and escape. Dodge it anyway! Fleeing prey sprint at 3.7 — slower than your 4.2 hop, and the joystick's rim is full speed — and tire out, so a straight chase catches them. Your height, coins, upgrades, spells and leaderboard legends save on this device and restore when you come back; FULL RESET (after being popped) clears the save. (v26)</p>
+    <p style="font-size:13px">💡 Fair opening: nearby bunnys are smaller than you; only 3 of the 16 opening bunnys are a little bigger, and they start far away — no giants. Past 250 / 750 / 2,000 / 5,000 / 25,000 / 100,000 ft the field grows and gets meaner (then it tops out). A rival's purple orb slows you briefly and shrinks you about 2%, but chasers slow right down for 2 seconds after a hit — slower than even your slowed hop — so you can genuinely outrun them and escape. Dodge it anyway! Fleeing prey sprint at 3.7 — slower than your 4.2 hop, and the joystick's rim is full speed — and tire out, so a straight chase catches them. Your height, coins, upgrades, spells and leaderboard legends save on this device and restore when you come back; FULL RESET (after being popped) clears the save. (v27)</p>
     </div>
     <div class="startFooter">
       <p id="scrollHint" hidden>↓ Scroll the card for the rest of the rules ↓</p>
@@ -352,7 +398,7 @@ window.addEventListener('unhandledrejection',function(e){var el=document.getElem
 // "Ice Spell Freeze", "Lightning Strike", "Level Up Chime", "Defeat Stinger".
 // BGM: Rich Integrity Music "Grasslands" instrumental, 72s gentle loop.
 let actx=null, sfxGain=null;
-const SFX_FILES={eatSip:'assets/audio/eat-sip.mp3?v=26',eatDrink:'assets/audio/eat-drink.mp3?v=26',coin:'assets/audio/coin.mp3?v=26',buy:'assets/audio/buy.mp3?v=26',pop:'assets/audio/pop.mp3?v=26',squeak:'assets/audio/squeak.mp3?v=26',spell:'assets/audio/spell.mp3?v=26',spellFire:'assets/audio/spell-fire.mp3?v=26',spellIce:'assets/audio/spell-ice.mp3?v=26',spellBolt:'assets/audio/spell-bolt.mp3?v=26',start:'assets/audio/start-chime.mp3?v=26',defeat:'assets/audio/defeat.mp3?v=26'}; // v25: SFX versioned like BGM/GLB — no stale cached sounds
+const SFX_FILES={eatSip:'assets/audio/eat-sip.mp3?v=27',eatDrink:'assets/audio/eat-drink.mp3?v=27',coin:'assets/audio/coin.mp3?v=27',buy:'assets/audio/buy.mp3?v=27',pop:'assets/audio/pop.mp3?v=27',squeak:'assets/audio/squeak.mp3?v=27',spell:'assets/audio/spell.mp3?v=27',spellFire:'assets/audio/spell-fire.mp3?v=27',spellIce:'assets/audio/spell-ice.mp3?v=27',spellBolt:'assets/audio/spell-bolt.mp3?v=27',start:'assets/audio/start-chime.mp3?v=27',defeat:'assets/audio/defeat.mp3?v=27'}; // v25: SFX versioned like BGM/GLB — no stale cached sounds
 const sfxBuffers={}, sfxRaw={};
 Object.keys(SFX_FILES).forEach(k=>{ fetch(SFX_FILES[k]).then(r=>{ if(!r.ok) throw new Error('sfx '+r.status); return r.arrayBuffer(); }).then(b=>{ sfxRaw[k]=b; decodeSfx(k); }).catch(()=>{}); });
 function decodeSfx(k){ if(!actx||!sfxRaw[k]||sfxBuffers[k]) return; const raw=sfxRaw[k]; delete sfxRaw[k]; actx.decodeAudioData(raw).then(buf=>{ sfxBuffers[k]=buf; }).catch(()=>{}); }
@@ -372,7 +418,7 @@ function sDefeat(){ playSfx('pop',0.9); playSfx('defeat',0.85); }
 // Starts on START HOPPING; the HUD 🎵 button toggles it with a short fade,
 // pausing the track so toggling back on resumes where it left off.
 let musicOn=true, musicStarted=false, musicStep=0;
-const bgm=new Audio('assets/audio/bgm-grasslands.mp3?v=26');
+const bgm=new Audio('assets/audio/bgm-grasslands.mp3?v=27');
 bgm.loop=true; bgm.preload='auto'; bgm.volume=0;
 let bgmFade=null;
 function fadeBgm(target){ clearInterval(bgmFade); bgmFade=setInterval(()=>{ const d=target-bgm.volume; if(Math.abs(d)<0.02){ bgm.volume=target; clearInterval(bgmFade); if(target===0) bgm.pause(); } else bgm.volume+=d*0.25; },50); }
@@ -651,7 +697,7 @@ function attachRiggedBunny(g){
 }
 function loadBunnyModel(){
   try{
-    new THREE.GLTFLoader().load('assets/models/bunny.glb?v=26',gltf=>{
+    new THREE.GLTFLoader().load('assets/models/bunny.glb?v=27',gltf=>{
       bunnyModel=gltf.scene;
       bunnyClips={};
       (gltf.animations||[]).forEach(c=>{
@@ -1177,6 +1223,7 @@ function updateAILabel(ai){
   // small bunnys and capped so a far label never fills the screen.
   const labelW=Math.max(1.2,Math.min(48,camDistLabel*0.15));
   sp.scale.set(labelW/aiScale,labelW*0.25/aiScale,1); sp.position.y=2.8;
+  sp.userData.labelW=labelW; sp.userData.aiScale=aiScale; sp.userData.camDist=camDistLabel;
   const labelDist=ai.pos.distanceTo(playerPos);
   const labelRange=110+Math.min(140,scaleFor(playerHeight)*2);
   sp.visible=labelDist<labelRange;
@@ -1198,6 +1245,44 @@ function updateAILabel(ai){
   x.textAlign='center'; x.textBaseline='middle';
   x.fillText(text,128,33,238);
   sp.userData.tex.needsUpdate=true;
+}
+
+
+// v27 label de-overlap: project every visible label to screen space,
+// threats first then nearest-to-player keep full opacity; a label that
+// would cover a kept one first staggers upward (up to 2 steps), and
+// only fades (never fully hides a threat) if it still collides.
+const _labelV=(typeof THREE!=='undefined')?new THREE.Vector3():null;
+function declutterLabels(){
+  if(!_labelV||!camera) return;
+  const items=[];
+  for(const ai of ais){
+    const sp=ai.label; if(!sp||!sp.visible||!sp.userData.labelW) continue;
+    const aiScale=sp.userData.aiScale||1, labelW=sp.userData.labelW;
+    _labelV.set(ai.pos.x,2.8*aiScale,ai.pos.z).project(camera);
+    if(_labelV.z>1||_labelV.z<-1){ sp.visible=false; continue; }
+    const dist=Math.max(1,sp.userData.camDist||ai.pos.distanceTo(camera.position));
+    const visH=2*dist*Math.tan((camera.fov*Math.PI/180)/2);
+    const hFrac=(labelW*0.25)/visH, wFrac=labelW/(visH*Math.max(0.3,camera.aspect));
+    items.push({ai,sp,x:(_labelV.x+1)/2,y:(1-_labelV.y)/2,w:wFrac,h:hFrac,
+      threat:isThreat(ai),d:ai.pos.distanceTo(playerPos),aiScale,labelW});
+  }
+  items.sort((a,b)=>(b.threat-a.threat)||(a.d-b.d));
+  const kept=[];
+  for(const it of items){
+    let level=0,placed=false;
+    for(;level<=2;level++){
+      const y=it.y-level*it.h*1.08;
+      const hit=kept.some(k=>Math.abs(k.x-it.x)<(k.w+it.w)/2*0.92 && Math.abs(k.y-y)<(k.h+it.h)/2*0.92);
+      if(!hit){ kept.push({x:it.x,y,w:it.w,h:it.h}); placed=true; break; }
+    }
+    if(!placed) level=2;
+    it.sp.position.y=2.8+level*(it.labelW*0.25/it.aiScale)*1.08;
+    if(it.sp.material){
+      const base=it.d>(110+Math.min(140,scaleFor(playerHeight)*2))*0.75?0.45:1;
+      it.sp.material.opacity=placed?base:(it.threat?Math.max(0.55,base):0.16);
+    }
+  }
 }
 
 // LEADERBOARD FAKE LEGENDS (grow slowly)
@@ -2073,11 +2158,12 @@ function animate(){
     // legends grow
     legendTimer+=dt; if(legendTimer>4){ legendTimer=0; legends.forEach(l=>{ l.h=Math.min(MAX_HEIGHT,l.h*(1+rand(0.001,0.01))); }); }
     hudTimer+=dt; if(hudTimer>0.25){ hudTimer=0; updateHUD();
-      ais.forEach(updateAILabel);
+      ais.forEach(updateAILabel); declutterLabels();
       const cullR=150+pScale*10, cullR2=cullR*cullR;
       for(let di=0;di<decorCull.length;di++){ const m=decorCull[di]; if(!m.parent) continue; const dx=m.position.x-camera.position.x, dz=m.position.z-camera.position.z; m.visible=(dx*dx+dz*dz)<cullR2; }
     }
     if(subStep===subSteps-1){
+      declutterLabels(); // v27: keep labels de-overlapped between HUD ticks
       if(qualityTier>=2){ shadowFrame++; renderer.shadowMap.needsUpdate=(shadowFrame%2===0); }
       renderer.render(scene,camera);
     }
