@@ -6,7 +6,7 @@
 <meta name="color-scheme" content="light"/>
 <link rel="icon" href="data:,">
 <title>Bunnys — Grow Tallest</title>
-<script src="assets/three.min.js"></script>
+<script src="assets/three.min.js?v=24"></script>
 <style>
   *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
   html,body{margin:0;height:100%;overflow:hidden;background:#87c5e8;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;user-select:none}
@@ -254,13 +254,13 @@
         </ul>
       </div>
     </div>
-    <p style="font-size:13px">💡 Fair opening: nearby bunnys are smaller than you; only 3 of the 16 opening bunnys are a little bigger, and they start far away — no giants. Past 250 / 750 / 2,000 / 5,000 ft the field grows and gets meaner. A rival's purple orb slows you briefly and shrinks you about 2%, but chasers slow right down for 2 seconds after a hit — slower than even your slowed hop — so you can genuinely outrun them and escape. Dodge it anyway! Fleeing prey sprint at 3.7 — slower than your 4.2 hop, and the joystick's rim is full speed — and tire out, so a straight chase catches them. Your height, coins, upgrades, spells and leaderboard legends save on this device and restore when you come back; FULL RESET (after being popped) clears the save. (v23)</p>
+    <p style="font-size:13px">💡 Fair opening: nearby bunnys are smaller than you; only 3 of the 16 opening bunnys are a little bigger, and they start far away — no giants. Past 250 / 750 / 2,000 / 5,000 / 25,000 / 100,000 ft the field grows and gets meaner (then it tops out). A rival's purple orb slows you briefly and shrinks you about 2%, but chasers slow right down for 2 seconds after a hit — slower than even your slowed hop — so you can genuinely outrun them and escape. Dodge it anyway! Fleeing prey sprint at 3.7 — slower than your 4.2 hop, and the joystick's rim is full speed — and tire out, so a straight chase catches them. Your height, coins, upgrades, spells and leaderboard legends save on this device and restore when you come back; FULL RESET (after being popped) clears the save. (v24)</p>
     </div>
     <div class="startFooter">
       <p id="scrollHint" hidden>↓ Scroll the card for the rest of the rules ↓</p>
       <button id="startBtn" class="btn bigStart">▶ START HOPPING</button>
       <p id="savedNote" style="text-align:center;font-size:12px;font-weight:700;color:#2ea44f;margin:10px 0 0" hidden></p>
-      <p style="text-align:center;font-size:12px;margin:10px 0 0">No cap on height — the leaderboard legends are in the trillions.</p>
+      <p style="text-align:center;font-size:12px;margin:10px 0 0">Growth slows past 25,000 ft and the field tops out at its biggest ring — the leaderboard legends are in the trillions.</p>
     </div>
   </div>
 </div>
@@ -339,7 +339,7 @@ function sDefeat(){ playSfx('pop',0.9); playSfx('defeat',0.85); }
 // Starts on START HOPPING; the HUD 🎵 button toggles it with a short fade,
 // pausing the track so toggling back on resumes where it left off.
 let musicOn=true, musicStarted=false, musicStep=0;
-const bgm=new Audio('assets/audio/bgm-grasslands.mp3');
+const bgm=new Audio('assets/audio/bgm-grasslands.mp3?v=24');
 bgm.loop=true; bgm.preload='auto'; bgm.volume=0;
 let bgmFade=null;
 function fadeBgm(target){ clearInterval(bgmFade); bgmFade=setInterval(()=>{ const d=target-bgm.volume; if(Math.abs(d)<0.02){ bgm.volume=target; clearInterval(bgmFade); if(target===0) bgm.pause(); } else bgm.volume+=d*0.25; },50); }
@@ -447,7 +447,7 @@ try{ const pm=new THREE.PMREMGenerator(renderer); }catch(e){}
 // GROUND + EXPANDING FIELD (v13) — the playfield grows in tiers as the
 // player gets taller, so a giant bunny is not trapped in the starter field.
 // Border, ground, fog, spawn density and the sun all follow the tier.
-const FIELD_TIERS=[{minH:0,world:95,ai:16,pickups:42},{minH:250,world:140,ai:22,pickups:55},{minH:750,world:200,ai:28,pickups:70},{minH:2000,world:280,ai:36,pickups:85},{minH:5000,world:400,ai:44,pickups:100}];
+const FIELD_TIERS=[{minH:0,world:95,ai:16,pickups:42},{minH:250,world:140,ai:22,pickups:55},{minH:750,world:200,ai:28,pickups:70},{minH:2000,world:280,ai:36,pickups:85},{minH:5000,world:400,ai:44,pickups:100},{minH:25000,world:470,ai:52,pickups:115},{minH:100000,world:540,ai:60,pickups:130}]; // v24: field caps at world 540 — no unbounded rings
 let fieldTier=0;
 let WORLD=FIELD_TIERS[0].world;
 const ground=new THREE.Mesh(circleGeo(WORLD+30,48), new THREE.MeshStandardMaterial({color:0x6fbf3f,roughness:0.95}));
@@ -457,8 +457,17 @@ path.rotation.x=-Math.PI/2; path.position.y=0.02; scene.add(path);
 
 // helpers
 function rand(a,b){return a+Math.random()*(b-a)}
-function fmt(n){ if(n>=1e12) return (n/1e12).toFixed(2)+'T'; if(n>=1e9) return (n/1e9).toFixed(2)+'B'; if(n>=1e6) return (n/1e6).toFixed(2)+'M'; if(n>=1000) return Math.floor(n).toLocaleString(); return Math.floor(n); }
-function scaleFor(h){ return Math.max(0.35, Math.pow(h/45,0.85)); }
+const MAX_HEIGHT=1e15, MAX_COINS=1e12; // v24 hard ceilings (restore/legends already used 1e15)
+function fmt(n){ if(!isFinite(n)) return '∞'; const a=Math.abs(n); const units=[[1e15,1e15,'Qa'],[1e12,1e12,'T'],[1e9,1e9,'B'],[1e6,1e6,'M'],[1e4,1e3,'K']]; for(const u of units){ if(a>=u[0]) return (n/u[1]).toFixed(2).replace(/\.00$/,'')+u[2]; } if(a>=1000) return Math.floor(n).toLocaleString(); return Math.floor(n); }
+function escHtml(t){ return String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+// v24 LATE-GAME CAPS — additive eating doubled height per meal, so past
+// ~50k ft the eat radius exceeded the field and by 100k+ the camera was
+// in the sky. Visual scale now grows only logarithmically past 5,000 ft
+// (hard cap 72x), growth gains diminish past 25,000 ft, and every
+// radius/camera/fog value below is capped against the capped field.
+function scaleFor(h){ const hh=Math.max(1,Math.min(MAX_HEIGHT,h)); const base=Math.pow(Math.min(hh,5000)/45,0.85); if(hh<=5000) return Math.max(0.35,base); return Math.min(72, base*(1+Math.log10(hh/5000)*0.12)); }
+function growthGain(gain){ if(playerHeight<=25000) return gain; return gain*Math.sqrt(25000/playerHeight); }
+function bodyRadius(scale){ return Math.min(16, scale*0.95); }
 // GROWTH — the model scale now tracks height nearly linearly (exponent 0.85,
 // was 0.34 cube-root): 45 ft = 1x, 199 ft ≈ 3.5x model, so growing is dramatic
 // and a taller bunny is unmistakably bigger than a shorter one at the same distance.
@@ -466,7 +475,7 @@ function scaleFor(h){ return Math.max(0.35, Math.pow(h/45,0.85)); }
 // on-screen growth stays dramatic: ~2.8x taller on screen at 199 ft), then ever
 // more strongly once the bunny is huge, so the on-screen height levels off
 // around ~3x the starting size and the bunny stays framed instead of overflowing.
-function camDistFor(s){ return 8.6 + 5.2*Math.pow(s,0.55) + 1.9*Math.pow(Math.max(0,s-4),1.25); } // v21: pulled back so a giant body + HUD fit the frame
+function camDistFor(s){ return Math.min(300, 8.6 + 5.2*Math.pow(s,0.55) + 1.9*Math.pow(Math.max(0,s-4),1.25)); } // v24: camera distance capped — never in the sky
 // DISPOSAL — respawn churn (popped bunnys, eaten pickups, spent projectiles,
 // reset/expansion props, swapped hats) must free GPU resources, not just
 // leave the scene graph. Materials are disposed but never their textures
@@ -609,7 +618,7 @@ function attachRiggedBunny(g){
 }
 function loadBunnyModel(){
   try{
-    new THREE.GLTFLoader().load('assets/models/bunny.glb',gltf=>{
+    new THREE.GLTFLoader().load('assets/models/bunny.glb?v=24',gltf=>{
       bunnyModel=gltf.scene;
       bunnyClips={};
       (gltf.animations||[]).forEach(c=>{
@@ -1064,6 +1073,7 @@ function spawnAI(nearPlayer, forceSmall, ringMin, openingRole){
   // occasional giant for leaderboard drama — only once you are big yourself
   if(!forceSmall && !openingRole && playerHeight>=750 && Math.random()<0.08) h=playerHeight*rand(1.4,2.0)+40;
   else if(!forceSmall && !openingRole && playerHeight>=250 && playerHeight<750 && Math.random()<0.03) h=playerHeight*rand(1.35,1.6);
+  h=Math.min(MAX_HEIGHT,h);
   let pos;
   if(openingRole==='threat'){ const a=rand(0,Math.PI*2), d=rand(40,72); pos=new THREE.Vector3(playerPos.x+Math.cos(a)*d,0,playerPos.z+Math.sin(a)*d); }
   else if(ringMin){ // new ring, but never on top of the player crossing into it
@@ -1118,6 +1128,17 @@ function makeAILabel(name){
 }
 function updateAILabel(ai){
   const sp=ai.label; if(!sp) return;
+  // v24: labels are children of the scaled bunny mesh, so counter-scale
+  // them (a giant's label was building-sized) and hide far labels
+  // instead of cluttering the whole field through fog/trees.
+  const aiScale=Math.max(0.35,scaleFor(ai.height));
+  const labelGrow=Math.min(3,Math.sqrt(aiScale)); // readable on giants, not building-sized
+  sp.scale.set(2.6*labelGrow/aiScale,0.65*labelGrow/aiScale,1); sp.position.y=2.8;
+  const labelDist=ai.pos.distanceTo(playerPos);
+  const labelRange=110+Math.min(140,scaleFor(playerHeight)*2);
+  sp.visible=labelDist<labelRange;
+  if(sp.material) sp.material.opacity=labelDist>labelRange*0.75?0.45:1;
+  if(!sp.visible) return;
   const threat=isThreat(ai);
   const text=ai.name+'  '+fmt(ai.height)+' ft';
   const key=text+'|'+(threat?'T':'P');
@@ -1250,7 +1271,7 @@ function castSpell(){
   // your height (nearest first); bigger bunnys in range are stunned/slowed/
   // shrunk instead of popped. 10s cooldown, 70 mana.
   if(kind==='Blast'){
-    const blastRange=Math.max(rules.range*sizeRangeFactor(), scaleFor(playerHeight)*1.15); // at least past the player's own body at giant size
+    const blastRange=Math.min(64,Math.max(rules.range*sizeRangeFactor(), bodyRadius(scaleFor(playerHeight))*1.2)); // v24 capped vs capped field
     const inRange=ais.filter(a=>a.pos.distanceTo(playerPos)<blastRange)
       .sort((a,b)=>a.pos.distanceTo(playerPos)-b.pos.distanceTo(playerPos));
     if(!inRange.length){ return castFail('No bunny in range for Blast — get closer!'); }
@@ -1353,12 +1374,12 @@ function popAI(ai, bySpell){
   // and no mana back — eating it yourself is still the best grow (copy
   // says so). Full coin amounts are always EVEN (v19): the old odd/minimum
   // amounts floored to 40% on small bunnys (5 coins -> 2), breaking "half".
-  const gain=ai.height*(bySpell?0.5:1);
-  const fullCoins=Math.max(4, Math.floor(ai.height/12)*2);
+  const gain=growthGain(ai.height*(bySpell?0.5:1));
+  const fullCoins=Math.min(2000000,Math.max(4, Math.floor(ai.height/12)*2));
   const coinGain=bySpell?fullCoins/2:fullCoins;
-  playerHeight+=gain; coins+=coinGain; coinsEarned+=coinGain; eaten++;
+  playerHeight=Math.min(MAX_HEIGHT,playerHeight+gain); coins=Math.min(MAX_COINS,coins+coinGain); coinsEarned=Math.min(MAX_COINS,coinsEarned+coinGain); eaten++;
   mana=Math.min(MANA_MAX,mana+(bySpell?0:25)); // spell pops don't refund mana — eating does
-  toast('+'+(gain<1000&&gain%1?gain.toFixed(1):fmt(gain))+' ft, +'+coinGain+' coins! '+(bySpell?'Popped ':'Ate ')+ai.name+(bySpell?' with spell ✨':''));
+  toast('+'+(gain<1000&&gain%1?gain.toFixed(1):fmt(gain))+' ft, +'+fmt(coinGain)+' coins! '+(bySpell?'Popped ':'Ate ')+ai.name+(bySpell?' with spell ✨':''));
   triggerEat(player); // eat clip for the bunny meal too
   sEat(); sCoin();
   // respawn new AI away
@@ -1378,12 +1399,12 @@ function allHeights(){
 }
 function updateHUD(){
   heightVal.textContent=fmt(playerHeight);
-  coinVal.textContent=coins;
+  coinVal.textContent=fmt(coins);
   speedVal.textContent='Speed Lv '+levels.speed+' • Str Lv '+levels.strength;
   spellLabel.textContent=(equippedSpell||'No spell')+' • Mana '+Math.floor(mana)+'/'+MANA_MAX;
   const pct=Math.min(100,(playerHeight/5000)*100);
   progressBar.style.width=Math.max(1,pct)+'%';
-  progressText.textContent= playerHeight>=5000 ? '🎉 BADGE EARNED! '+fmt(playerHeight)+' ft — keep going, no cap!' : fmt(playerHeight)+' / 5,000 ft — '+(5000-Math.floor(playerHeight))+' ft to badge';
+  progressText.textContent= playerHeight>=5000 ? '🎉 BADGE EARNED! '+fmt(playerHeight)+' ft — keep going!' : fmt(playerHeight)+' / 5,000 ft — '+(5000-Math.floor(playerHeight))+' ft to badge';
   const track=document.getElementById('progressTrack');
   if(track){ track.setAttribute('aria-valuenow',String(Math.round(pct))); track.setAttribute('aria-valuetext',progressText.textContent); }
   const arr=allHeights();
@@ -1396,7 +1417,7 @@ function updateHUD(){
   const topRows=arr.slice(0,6);
   const lbRows=topRows.some(x=>x.me)?arr.slice(0,7).map((x,i)=>({x,rank:i+1})):topRows.map((x,i)=>({x,rank:i+1})).concat([{x:arr[rank-1],rank}]);
   const lbGap=!topRows.some(x=>x.me)&&rank>7; // ranks between the top 6 and you are skipped — say so
-  const lbHtml=lbRows.map((r,i)=>((lbGap&&i===lbRows.length-1)?'<li aria-hidden="true" style="list-style:none;opacity:.6">⋯</li>':'')+'<li value="'+r.rank+'" class="'+(r.x.me?'me meRow':'')+'">'+r.x.name+' — <b>'+fmt(r.x.h)+' ft</b>'+(r.x.me?' (rank #'+r.rank+')':'')+'</li>').join('');
+  const lbHtml=lbRows.map((r,i)=>((lbGap&&i===lbRows.length-1)?'<li aria-hidden="true" style="list-style:none;opacity:.6">⋯</li>':'')+'<li value="'+r.rank+'" class="'+(r.x.me?'me meRow':'')+'">'+escHtml(r.x.name)+' — <b>'+fmt(r.x.h)+' ft</b>'+(r.x.me?' (rank #'+r.rank+')':'')+'</li>').join('');
   if(lbHtml!==updateHUD._lb){ updateHUD._lb=lbHtml; lbList.innerHTML=lbHtml; }
   const sb=document.getElementById('spellBtn'); const _k=spellKind(); const _cost=_k?SPELL_RULES[_k].mana:0;
   // aria-disabled, not disabled: the button stays reachable and clicking it
@@ -1408,7 +1429,7 @@ function updateHUD(){
   if(sbText!==updateHUD._sb){ updateHUD._sb=sbText; sb.textContent=sbText; }
   const sbLabel= equippedSpell? ('Cast '+equippedSpell+', costs '+_cost+' mana'+(spellCooldown>0?', recharging, '+spellCooldown.toFixed(1)+' seconds left':mana<_cost?', not enough mana, you have '+Math.floor(mana):'')+'. Or press Space.') : 'Cast spell. No spell yet — buy one in the shop from 30 coins.';
   if(sbLabel!==updateHUD._sbl){ updateHUD._sbl=sbLabel; sb.setAttribute('aria-label',sbLabel); }
-  document.getElementById('shopCoins').textContent=coins;
+  document.getElementById('shopCoins').textContent=fmt(coins);
   scheduleSave();
 }
 let toastTimer=null, lastToastMsg='', lastToastAt=0;
@@ -1472,7 +1493,7 @@ function renderShop(){
     }
     div.appendChild(btn); grid.appendChild(div);
   });
-  document.getElementById('shopCoins').textContent=coins;
+  document.getElementById('shopCoins').textContent=fmt(coins);
 }
 function applyHat(type){ const holder=player.userData.hatHolder; while(holder.children.length){ const old=holder.children[0]; holder.remove(old); disposeObject(old); } holder.add(makeHat(type)); ownedHat=type; }
 function applyCape(color){ const cape=player.userData.cape; cape.material.color.setHex(color); cape.material.opacity=1; ownedCape=color; }
@@ -1567,7 +1588,7 @@ function endGame(reason){
   speakPriority('Popped! '+reason);
   document.getElementById('overText').textContent=reason;
   document.getElementById('finalHeight').textContent=fmt(playerHeight)+' ft';
-  document.getElementById('finalCoins').textContent=coinsEarned;
+  document.getElementById('finalCoins').textContent=fmt(coinsEarned);
   document.getElementById('finalEaten').textContent=eaten;
   saveProgress();
   setOverlay('over'); // single overlay: replaces shop/start, never stacks
@@ -1716,10 +1737,10 @@ function animate(){
     // FAR PLANE / FOG scale with the pull-back: past ~5,000 ft camDist keeps
     // growing (no height cap), so a fixed far plane would eventually clip
     // the bunny itself. Fog fades the field edge before the far plane.
-    const neededFar=Math.max(1500, camDist*3+WORLD*2+200);
+    const neededFar=Math.min(2600, Math.max(1500, camDist*3+WORLD*2+200)); // v24 capped far plane
     if(Math.abs(camera.far-neededFar)>1){ camera.far=neededFar; camera.near=Math.max(0.1,Math.min(2,camDist/800)); camera.updateProjectionMatrix(); }
     scene.fog.near= camDist*1.15+20; // keep the player unfogged at any size
-    scene.fog.far= Math.max(neededFar*0.85, camDist+WORLD*1.6);
+    scene.fog.far= Math.min(2400, Math.max(neededFar*0.85, camDist+WORLD*1.6));
     // sun + shadows follow the player and scale with the bunny, so a giant
     // bunny is lit/shadowed as a whole instead of by a starter-size rig
     const sunDist=Math.max(34,pScale*2.2);
@@ -1780,13 +1801,13 @@ function animate(){
       const p=pickups[i]; p.bob+=dt*3; p.mesh.position.y=0; if(p.inner) p.inner.position.y= p.isCarrot?0:0.45+Math.sin(p.bob)*0.12; p.mesh.rotation.y+=dt*0.8;
       const pdx=p.mesh.position.x-playerPos.x, pdz=p.mesh.position.z-playerPos.z;
       const pDist=Math.hypot(pdx,pdz);
-      const eatRadius=Math.max((p.isCarrot?2.5:2.9)*Math.sqrt(pScale)+1.15, pScale*0.95); // at least the body radius, so dots under a giant bunny still collect
+      const eatRadius=Math.min(30, Math.max((p.isCarrot?2.5:2.9)*Math.sqrt(pScale)+1.15, bodyRadius(pScale))); // v24 capped: never wider than the field
       if(playing && pDist < eatRadius){
         // v13: pickups scale with you — dot 0.4% of height (min 2),
         // carrot 1.5% (min 8) — so they never become obsolete, and eating
         // refills mana.
-        const gain=Math.max(p.val, Math.floor(playerHeight*(p.isCarrot?0.015:0.004)));
-        playerHeight+=gain; coins+=p.coin; coinsEarned+=p.coin;
+        const gain=growthGain(Math.max(p.val, Math.floor(playerHeight*(p.isCarrot?0.015:0.004))));
+        playerHeight=Math.min(MAX_HEIGHT,playerHeight+gain); coins=Math.min(MAX_COINS,coins+p.coin); coinsEarned=Math.min(MAX_COINS,coinsEarned+p.coin);
         mana=Math.min(MANA_MAX,mana+(p.isCarrot?12:6));
         triggerEat(player); // eat clip once, then back to idle/hop
         toast('+'+fmt(gain)+' ft '+(p.isCarrot?'🥕 Carrot!':'✨ Dot!')+'  +'+p.coin+' coins');
@@ -1884,10 +1905,10 @@ function animate(){
       // threat cannot pop you and is bounced clear of you instead, so you
       // are never left standing inside it when the stun wears off.
       const cDist=ai.pos.distanceTo(playerPos); // fresh: dist above is pre-move, so an overlap created by this frame's hop resolved a frame late
-      if(playing && !gameOver && cDist < (pScale*0.95 + scaleFor(ai.height)*0.85)){
+      if(playing && !gameOver && cDist < (bodyRadius(pScale) + Math.min(15,scaleFor(ai.height)*0.85))){
         if(!isThreat(ai)){ popAI(ai,false); return; }
         else if(ai.stun>0){
-          const rr=(pScale*0.95 + scaleFor(ai.height)*0.85)+0.4;
+          const rr=(bodyRadius(pScale) + Math.min(15,scaleFor(ai.height)*0.85))+0.4;
           let dx=ai.pos.x-playerPos.x, dz=ai.pos.z-playerPos.z; const dl=Math.hypot(dx,dz);
           if(dl<0.01){ dx=1; dz=0; } else { dx/=dl; dz/=dl; }
           let bx=playerPos.x+dx*rr, bz=playerPos.z+dz*rr;
@@ -1907,12 +1928,12 @@ function animate(){
         else { triggerEat(ai.mesh); endGame(ai.name+' ('+fmt(ai.height)+' ft) was taller than you ('+fmt(playerHeight)+' ft) and popped you! Bigger bunnys are a threat — eat smaller ones first.'); return; }
       }
       // AI eats pickups occasionally / grows slowly (with the eat clip)
-      if(Math.random()<1-Math.exp(-0.06*dt)){ ai.height=Math.min(earlyAICap(),ai.height+rand(1,4)); triggerEat(ai.mesh); } // ~0.06/s at any frame rate (was 0.001/frame)
+      if(Math.random()<1-Math.exp(-0.06*dt)){ ai.height=Math.min(MAX_HEIGHT,earlyAICap(),ai.height+rand(1,4)); triggerEat(ai.mesh); } // ~0.06/s at any frame rate (was 0.001/frame)
     });
     // AI vs AI occasional pop (world feels alive)
     if(Math.random()<1-Math.exp(-0.12*dt) && ais.length>4){ // ~0.12/s at any frame rate (was 0.002/frame)
       const a=ais[Math.floor(Math.random()*ais.length)], b=ais[Math.floor(Math.random()*ais.length)];
-      if(a&&b&&a!==b&&a.pos.distanceTo(b.pos)<3){ if(a.height>b.height){ const idx=ais.indexOf(b); if(idx>=0){scene.remove(b.mesh); disposeBunny(b.mesh); ais.splice(idx,1); a.height=Math.min(earlyAICap(),a.height+b.height*0.5); triggerEat(a.mesh); spawnAI(false,false);} } }
+      if(a&&b&&a!==b&&a.pos.distanceTo(b.pos)<3){ if(a.height>b.height){ const idx=ais.indexOf(b); if(idx>=0){scene.remove(b.mesh); disposeBunny(b.mesh); ais.splice(idx,1); a.height=Math.min(MAX_HEIGHT,earlyAICap(),a.height+b.height*0.5); triggerEat(a.mesh); spawnAI(false,false);} } }
     }
     // PROJECTILES — homing orbs that visibly fly to the target and pop it on hit
     for(let i=projectiles.length-1;i>=0;i--){
@@ -1926,7 +1947,7 @@ function animate(){
       const toTarget=tp.clone().sub(pr.mesh.position);
       const distToTarget=toTarget.length();
       const step=(pr.speed||16)*dt;
-      const hitR=pr.hostile ? Math.max(1.05,pScale*0.9) : Math.max(1.05, scaleFor(pr.target.height)*0.9);
+      const hitR=pr.hostile ? Math.max(1.05,bodyRadius(pScale)) : Math.max(1.05, Math.min(15,scaleFor(pr.target.height)*0.9));
       if(distToTarget <= Math.max(hitR, step)){
         scene.remove(pr.mesh); disposeObject(pr.mesh); projectiles.splice(i,1);
         if(pr.hostile){
@@ -1984,7 +2005,7 @@ function animate(){
       bl.light.intensity=2.4*(1-prog);
     }
     // legends grow
-    legendTimer+=dt; if(legendTimer>4){ legendTimer=0; legends.forEach(l=>l.h*= (1+rand(0.001,0.01))); }
+    legendTimer+=dt; if(legendTimer>4){ legendTimer=0; legends.forEach(l=>{ l.h=Math.min(MAX_HEIGHT,l.h*(1+rand(0.001,0.01))); }); }
     hudTimer+=dt; if(hudTimer>0.25){ hudTimer=0; updateHUD();
       ais.forEach(updateAILabel);
       const cullR=150+pScale*10, cullR2=cullR*cullR;
@@ -2016,9 +2037,9 @@ function updateEatHint(){
   if(m&&isTouchUI()) m.innerHTML='<b>🕹️ Move &amp; Camera</b>Drag the joystick or drag on the field to hop. Rotate the camera with the ⟲ ⟳ buttons and zoom with + / −. Tap CAST SPELL to cast.';
 }
 window.addEventListener('resize',()=>{ camera.aspect=innerWidth/innerHeight; camera.updateProjectionMatrix(); renderer.setSize(innerWidth,innerHeight); updateScrollHint(); updateShopHint(); updateEatHint(); });
-// expose for testing — ONLY with ?debug in the URL (v19): the shipped game
-// carries no cheat/test hooks a player could call from the console.
-if(new URLSearchParams(location.search).has('debug')) window.__bunnys={
+// expose for testing — ONLY ?debug on localhost (v24): the shipped
+// site carries no cheat/test hooks a player could call from console.
+if(new URLSearchParams(location.search).has('debug') && /^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname)) window.__bunnys={
   getState:()=>({playerHeight,coins,playing,gameOver,overlay:overlayState,paused:overlayState!=='none',playerSlowT:+playerSlowT.toFixed(2),playerEscapeT:+playerEscapeT.toFixed(2),rivalSpell:{slowFactor:RIVAL_SLOW_FACTOR,slowSecs:RIVAL_SLOW_SECS,shrink:RIVAL_SHRINK,escapeSecs:RIVAL_ESCAPE_SECS,escapeChaserCap:RIVAL_ESCAPE_CHASER_CAP},hostileProjectiles:projectiles.filter(p=>p.hostile).length,playerPos:{x:+playerPos.x.toFixed(2),z:+playerPos.z.toFixed(2)},cameraFar:Math.round(camera.far),fogNear:Math.round(scene.fog.near),fogFar:Math.round(scene.fog.far),rendererGeometries:renderer.info.memory.geometries,qualityTier,frameMs:+frameMsEma.toFixed(1),labelCount:ais.filter(a=>a.label).length,legends:legends.map(l=>({name:l.name,h:l.h})),sceneGeometries:(()=>{const set=new Set();scene.traverse(o=>{if(o.geometry)set.add(o.geometry)});return set.size})(),trails:spellTrails.length,rendererTextures:renderer.info.memory.textures,aiCount:ais.length,pickups:pickups.length,projectiles:projectiles.length,blastEffects:blastEffects.length,treeCount:trees.length,cameraPos:{x:+camera.position.x.toFixed(1),y:+camera.position.y.toFixed(1),z:+camera.position.z.toFixed(1)},equippedSpell,spellCooldown,eaten,mana:Math.floor(mana),playerAngle:+playerAngle.toFixed(2),preySprint:3.7,playerBaseSpeed:4.2,rank:allHeights().findIndex(x=>x.me)+1,lbHasPlayer:document.getElementById('lbList').textContent.includes('You'),saved:(()=>{try{return !!localStorage.getItem(SAVE_KEY)}catch(e){return false}})(),restoredSave,world:WORLD,fieldTier,eatThreshold:Math.floor(eatThreshold()),speedBonus:+speedBonus().toFixed(3),strengthBonus:+strengthBonus().toFixed(3),levels:{speed:levels.speed,strength:levels.strength},camYaw:+camYaw.toFixed(2),camZoom:+camZoom.toFixed(2),musicOn,musicStarted,musicStep,bgmPlaying:!bgm.paused,bgmTime:+bgm.currentTime.toFixed(1),sfxLoaded:Object.keys(sfxBuffers).length,voiceOn,voiceSupported:('speechSynthesis' in window),
     modelState:bunnyModelState, availableClips:Object.keys(bunnyClips),
     playerClip:player.userData.clipName, npcClips:ais.map(a=>a.mesh.userData.clipName),

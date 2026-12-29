@@ -1,16 +1,24 @@
-// Bunnys service worker — bump CACHE_VERSION on every release so old
-// caches are pruned on activate and players never run a stale build.
-const CACHE_VERSION = 'v2';
+// Bunnys service worker — v24 (CACHE_VERSION v3).
+// v2 pruned oldest-first across the WHOLE cache, so runtime audio/SFX
+// could evict the precached shell, three.min.js and bunny.glb and
+// offline reload broke. v3: precache entries are protected and never
+// pruned; only runtime entries count toward the cap. JS/GLB/MP3 are
+// network-first (versioned ?v=24 URLs in index.html) so BGM/three/GLB
+// can never go stale behind SWR; images stay stale-while-revalidate.
+const CACHE_VERSION = 'v3';
 const CACHE = 'bunnys-' + CACHE_VERSION;
-const MAX_ENTRIES = 64; // runtime cache cap; oldest entries pruned past this
+const MAX_RUNTIME = 64;
 const PRECACHE = [
   './',
   './index.html',
   './manifest.webmanifest',
   './icon.webp',
-  './assets/three.min.js',
-  './assets/models/bunny.glb'
+  './assets/three.min.js?v=24',
+  './assets/models/bunny.glb?v=24',
+  './assets/audio/bgm-grasslands.mp3?v=24'
 ];
+const PRECACHE_URLS = new Set(PRECACHE.map(p => new URL(p, self.location.href).href));
+const NETWORK_FIRST = /\.(?:js|glb|mp3|webmanifest)$/i;
 
 self.addEventListener('install', (e) => {
   e.waitUntil(
@@ -29,25 +37,22 @@ self.addEventListener('activate', (e) => {
   );
 });
 
-// Keep the runtime cache bounded: Cache Storage keys come back in
-// insertion order, so drop from the front (oldest) past the cap.
+// Bounded runtime cache: precache is protected, oldest runtime first.
 async function pruneCache() {
   const cache = await caches.open(CACHE);
   const keys = await cache.keys();
-  const excess = keys.length - MAX_ENTRIES;
-  for (let i = 0; i < excess; i++) await cache.delete(keys[i]);
+  const runtime = keys.filter((req) => !PRECACHE_URLS.has(req.url));
+  const excess = runtime.length - MAX_RUNTIME;
+  for (let i = 0; i < excess; i++) await cache.delete(runtime[i]);
 }
 
 self.addEventListener('fetch', (e) => {
   const req = e.request;
   if (req.method !== 'GET') return;
   const url = new URL(req.url);
-  if (url.origin !== self.location.origin) return; // never cache cross-origin
-  if (req.headers.has('range')) return; // audio seeking: let the network handle partials
+  if (url.origin !== self.location.origin) return;
+  if (req.headers.has('range')) return; // audio seeking: network partials
 
-  // Navigations: network-first so a new deploy shows immediately, with
-  // the cached page as the offline fallback. ONLY navigations may fall
-  // back to HTML — an asset request must never receive index.html.
   if (req.mode === 'navigate') {
     e.respondWith(
       fetch(req)
@@ -58,15 +63,38 @@ self.addEventListener('fetch', (e) => {
           }
           return r;
         })
-        .catch(() => caches.match('./index.html'))
+        .catch(async () =>
+          (await caches.match('./index.html')) ||
+          new Response('<!doctype html><title>Bunnys</title><p>Offline — reconnect once to finish installing Bunnys.</p>',
+            { headers: { 'Content-Type': 'text/html; charset=utf-8' } }))
     );
     return;
   }
 
-  // Static assets (JS, GLB, audio, images): stale-while-revalidate.
-  // Serve the cache instantly, refresh it in the background, and prune
-  // so the cache cannot grow without bound. Offline with no cache is a
-  // plain 504 — never an HTML fallback for a non-HTML request.
+  // JS/GLB/audio: network-first so a new build's three/GLB/BGM is
+  // never served stale; cache is the offline fallback only.
+  if (NETWORK_FIRST.test(url.pathname)) {
+    e.respondWith(
+      fetch(req)
+        .then((r) => {
+          if (r.ok && r.type === 'basic') {
+            const copy = r.clone();
+            caches.open(CACHE)
+              .then((c) => c.put(req, copy))
+              .then(() => pruneCache())
+              .catch(() => {});
+          }
+          return r;
+        })
+        .catch(async () =>
+          (await caches.match(req)) ||
+          new Response('', { status: 504, statusText: 'Offline' }))
+    );
+    return;
+  }
+
+  // Images etc: stale-while-revalidate, runtime-capped. Offline with
+  // no cache is a plain 504 — never HTML for a non-HTML request.
   e.respondWith(
     caches.match(req).then((cached) => {
       const network = fetch(req)
