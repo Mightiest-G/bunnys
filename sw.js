@@ -1,11 +1,11 @@
-// Bunnys service worker — v24 (CACHE_VERSION v3).
+// Bunnys service worker — v25 (CACHE_VERSION v4).
 // v2 pruned oldest-first across the WHOLE cache, so runtime audio/SFX
 // could evict the precached shell, three.min.js and bunny.glb and
 // offline reload broke. v3: precache entries are protected and never
 // pruned; only runtime entries count toward the cap. JS/GLB/MP3 are
-// network-first (versioned ?v=24 URLs in index.html) so BGM/three/GLB
+// network-first (versioned ?v=25 URLs in index.html, SFX included) so BGM/three/GLB/SFX
 // can never go stale behind SWR; images stay stale-while-revalidate.
-const CACHE_VERSION = 'v3';
+const CACHE_VERSION = 'v4'; // v25: drop the old cache so unversioned SFX entries cannot linger
 const CACHE = 'bunnys-' + CACHE_VERSION;
 const MAX_RUNTIME = 64;
 const PRECACHE = [
@@ -13,9 +13,9 @@ const PRECACHE = [
   './index.html',
   './manifest.webmanifest',
   './icon.webp',
-  './assets/three.min.js?v=24',
-  './assets/models/bunny.glb?v=24',
-  './assets/audio/bgm-grasslands.mp3?v=24'
+  './assets/three.min.js?v=25',
+  './assets/models/bunny.glb?v=25',
+  './assets/audio/bgm-grasslands.mp3?v=25'
 ];
 const PRECACHE_URLS = new Set(PRECACHE.map(p => new URL(p, self.location.href).href));
 const NETWORK_FIRST = /\.(?:js|glb|mp3|webmanifest)$/i;
