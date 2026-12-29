@@ -6,7 +6,7 @@
 <meta name="color-scheme" content="light"/>
 <link rel="icon" href="data:,">
 <title>Bunnys — Grow Tallest</title>
-<script src="assets/three.min.js?v=28"></script>
+<script src="assets/three.min.js?v=29"></script>
 <style>
   *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
   html,body{margin:0;height:100%;overflow:hidden;background:#87c5e8;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;user-select:none}
@@ -276,6 +276,18 @@
     #eatHint{display:none !important}
     .badge{font-size:11px;padding:5px 8px}
   }
+  /* v29: 560-680 short landscape HUD plates overlapped each other
+     (progress plate over the Music button at 568px) — the stats and
+     buttons columns were content-sized with nowrap text, so the grid
+     overflowed its own width. Columns may now shrink, stats wrap,
+     and buttons/progress text step down so the row always fits. */
+  @media(max-height:500px) and (min-width:560px) and (max-width:680px){
+    #topHud{grid-template-columns:minmax(0,auto) minmax(0,1fr) minmax(0,auto)}
+    #topLeft .sub{flex-wrap:wrap;white-space:normal;font-size:9px}
+    #progressWrap b{font-size:10px;letter-spacing:.02em}
+    #hudButtons{gap:4px;min-width:0}
+    #musicBtn,#voiceBtn,#boardBtn{font-size:10px;padding:6px 7px;min-width:0}
+  }
   @media(max-width:340px){
     /* ~243px class: stats and buttons cannot share a row at all */
     #topHud{grid-template-columns:minmax(0,1fr);grid-template-areas:"stats" "buttons" "progress" "board" "toast"}
@@ -341,7 +353,7 @@
 <div id="startOverlay" class="overlay" role="dialog" aria-modal="true" aria-labelledby="startTitle">
   <div class="card">
     <div class="startScroll" id="startScroll">
-    <span class="badge">⭐ GOAL: PASS 5,000 FT</span>
+    <span class="badge" id="goalBadge">⭐ GOAL: REACH 5,000 FT</span>
     <h1 id="startTitle" tabindex="-1" style="margin-top:10px">BUNNYS <i>— Eat. Grow. Become Tallest.</i></h1>
     <p>You're a grey bunny in a cherry-blossom field. Eat glowing dots, carrots, and any bunny <b>smaller than you</b> — eating is additive (45 ft + 34 ft = 79 ft). Bigger bunnys will try to pop you, so eat smaller ones first.</p>
     <div class="how">
@@ -358,7 +370,7 @@
         </ul>
       </div>
     </div>
-    <p style="font-size:13px">💡 Fair opening: nearby bunnys are smaller than you; only 3 of the 16 opening bunnys are a little bigger, and they start far away — no giants. Past 250 / 750 / 2,000 / 5,000 / 25,000 / 100,000 ft the field grows and gets meaner (then it tops out). A rival's purple orb slows you briefly and shrinks you about 2%, but chasers slow right down for 2 seconds after a hit — slower than even your slowed hop — so you can genuinely outrun them and escape. Dodge it anyway! Fleeing prey sprint at 3.7 — slower than your 4.2 hop, and the joystick's rim is full speed — and tire out, so a straight chase catches them. Your height, coins, upgrades, spells and leaderboard legends save on this device and restore when you come back; FULL RESET (after being popped) clears the save. (v28)</p>
+    <p style="font-size:13px">💡 Fair opening: nearby bunnys are smaller than you; only 3 of the 16 opening bunnys are a little bigger, and they start far away — no giants. Past 250 / 750 / 2,000 / 5,000 / 25,000 / 100,000 ft the field grows and gets meaner (then it tops out). A rival's purple orb slows you briefly and shrinks you about 2%, but chasers slow right down for 2 seconds after a hit — slower than even your slowed hop — so you can genuinely outrun them and escape. Dodge it anyway! Fleeing prey sprint at 3.7 — slower than your 4.2 hop, and the joystick's rim is full speed — and tire out, so a straight chase catches them. Your height, coins, upgrades, spells and leaderboard legends save on this device and restore when you come back; FULL RESET (after being popped) clears the save. (v29)</p>
     </div>
     <div class="startFooter">
       <p id="scrollHint" hidden>↓ Scroll the card for the rest of the rules ↓</p>
@@ -423,7 +435,7 @@ window.addEventListener('unhandledrejection',function(e){var el=document.getElem
 // "Ice Spell Freeze", "Lightning Strike", "Level Up Chime", "Defeat Stinger".
 // BGM: Rich Integrity Music "Grasslands" instrumental, 72s gentle loop.
 let actx=null, sfxGain=null;
-const SFX_FILES={eatSip:'assets/audio/eat-sip.mp3?v=28',eatDrink:'assets/audio/eat-drink.mp3?v=28',coin:'assets/audio/coin.mp3?v=28',buy:'assets/audio/buy.mp3?v=28',pop:'assets/audio/pop.mp3?v=28',squeak:'assets/audio/squeak.mp3?v=28',spell:'assets/audio/spell.mp3?v=28',spellFire:'assets/audio/spell-fire.mp3?v=28',spellIce:'assets/audio/spell-ice.mp3?v=28',spellBolt:'assets/audio/spell-bolt.mp3?v=28',start:'assets/audio/start-chime.mp3?v=28',defeat:'assets/audio/defeat.mp3?v=28'}; // v25: SFX versioned like BGM/GLB — no stale cached sounds
+const SFX_FILES={eatSip:'assets/audio/eat-sip.mp3?v=29',eatDrink:'assets/audio/eat-drink.mp3?v=29',coin:'assets/audio/coin.mp3?v=29',buy:'assets/audio/buy.mp3?v=29',pop:'assets/audio/pop.mp3?v=29',squeak:'assets/audio/squeak.mp3?v=29',spell:'assets/audio/spell.mp3?v=29',spellFire:'assets/audio/spell-fire.mp3?v=29',spellIce:'assets/audio/spell-ice.mp3?v=29',spellBolt:'assets/audio/spell-bolt.mp3?v=29',start:'assets/audio/start-chime.mp3?v=29',defeat:'assets/audio/defeat.mp3?v=29'}; // v25: SFX versioned like BGM/GLB — no stale cached sounds
 const sfxBuffers={}, sfxRaw={};
 Object.keys(SFX_FILES).forEach(k=>{ fetch(SFX_FILES[k]).then(r=>{ if(!r.ok) throw new Error('sfx '+r.status); return r.arrayBuffer(); }).then(b=>{ sfxRaw[k]=b; decodeSfx(k); }).catch(()=>{}); });
 function decodeSfx(k){ if(!actx||!sfxRaw[k]||sfxBuffers[k]) return; const raw=sfxRaw[k]; delete sfxRaw[k]; actx.decodeAudioData(raw).then(buf=>{ sfxBuffers[k]=buf; }).catch(()=>{}); }
@@ -443,7 +455,7 @@ function sDefeat(){ playSfx('pop',0.9); playSfx('defeat',0.85); }
 // Starts on START HOPPING; the HUD 🎵 button toggles it with a short fade,
 // pausing the track so toggling back on resumes where it left off.
 let musicOn=true, musicStarted=false, musicStep=0;
-const bgm=new Audio('assets/audio/bgm-grasslands.mp3?v=28');
+const bgm=new Audio('assets/audio/bgm-grasslands.mp3?v=29');
 bgm.loop=true; bgm.preload='auto'; bgm.volume=0;
 let bgmFade=null;
 function fadeBgm(target){ clearInterval(bgmFade); bgmFade=setInterval(()=>{ const d=target-bgm.volume; if(Math.abs(d)<0.02){ bgm.volume=target; clearInterval(bgmFade); if(target===0) bgm.pause(); } else bgm.volume+=d*0.25; },50); }
@@ -726,7 +738,7 @@ function attachRiggedBunny(g){
 }
 function loadBunnyModel(){
   try{
-    new THREE.GLTFLoader().load('assets/models/bunny.glb?v=28',gltf=>{
+    new THREE.GLTFLoader().load('assets/models/bunny.glb?v=29',gltf=>{
       bunnyModel=gltf.scene;
       bunnyClips={};
       (gltf.animations||[]).forEach(c=>{
@@ -1291,7 +1303,27 @@ const _labelV=(typeof THREE!=='undefined')?new THREE.Vector3():null;
 // to allocate an object per label plus a kept-box per placement, which
 // fed GC hitches on phones. Records are reused across frames.
 const _labelItems=[], _labelKept=[];
+// v29: HUD obstacle rects (screen fractions), refreshed twice a
+// second — name labels used to slide behind the stats/buttons/badge
+// plates and the bottom bar, half-clipped text peeking out from
+// under the HUD. A label whose box intersects a plate now fades
+// right down instead of fighting the HUD for the same pixels.
+let _hudObstacles=[], _hudObstaclesAt=0;
+function refreshHudObstacles(){
+  const now=performance.now();
+  if(now-_hudObstaclesAt<500) return;
+  _hudObstaclesAt=now;
+  _hudObstacles=[];
+  for(const id of ['topLeft','hudButtons','progressWrap','leaderboard','bottomBar','camControls']){
+    const el=document.getElementById(id);
+    if(!el) continue;
+    const r=el.getBoundingClientRect();
+    if(r.width<4||r.height<4) continue;
+    _hudObstacles.push({x0:r.left/innerWidth,x1:r.right/innerWidth,y0:r.top/innerHeight,y1:r.bottom/innerHeight});
+  }
+}
 function declutterLabels(){
+  refreshHudObstacles();
   if(!_labelV||!camera) return;
   let n=0;
   const labelRange=110+Math.min(140,scaleFor(playerHeight)*2);
@@ -1343,7 +1375,12 @@ function declutterLabels(){
     if(sp.center){ sp.center.x+=(cx-sp.center.x)*0.35; sp.center.y+=(cy-sp.center.y)*0.35; }
     if(sp.material){
       const base=sp.userData.baseOpacity!=null?sp.userData.baseOpacity:(Math.sqrt(it.d2)>labelRange*0.75?0.45:1);
-      const target=placed?base:(it.threat?Math.max(0.55,base):0.16);
+      let target=placed?base:(it.threat?Math.max(0.55,base):0.16);
+      // v29: under a HUD plate = fade out (threats keep a faint hint)
+      const lx0=it.x-it.w/2, lx1=it.x+it.w/2, ly0=topY-it.h/2, ly1=topY+it.h/2;
+      for(const o of _hudObstacles){
+        if(lx1>o.x0&&lx0<o.x1&&ly1>o.y0&&ly0<o.y1){ target=Math.min(target,it.threat?0.3:0.08); break; }
+      }
       sp.material.opacity+=(target-sp.material.opacity)*0.3;
       if(Math.abs(target-sp.material.opacity)<0.01) sp.material.opacity=target;
     }
@@ -1394,10 +1431,10 @@ seedFrontPickups();
 // ground scale up, new bunnys/pickups/trees/flowers spawn in the new ring
 // (density maintained), and the growth is announced in the toast, the
 // aria-live region and (if on) the spoken voice.
-function checkFieldGrowth(){
+function checkFieldGrowth(mode){
   let tier=0;
   FIELD_TIERS.forEach((t,i)=>{ if(playerHeight>=t.minH) tier=i; });
-  if(tier<=fieldTier) return false;
+  if(tier<=fieldTier) return '';
   const oldWorld=WORLD;
   fieldTier=tier; WORLD=FIELD_TIERS[tier].world;
   ground.scale.setScalar((WORLD+30)/125);   // ground geometry radius is 125
@@ -1409,9 +1446,17 @@ function checkFieldGrowth(){
   for(let i=0;i<extraTrees;i++) makeTree(ringMin);
   for(let i=0;i<extraTrees*3;i++) makeFlower(ringMin);
   makeGrass(ringMin,Math.max(60,extraTrees*16));
-  toast('🌱 The field grows! New border at '+WORLD+' — more room, more bunnys!');
   updateHUD();
-  return true;
+  // v29: exactly one toast per event. Eating across a tier used to
+  // fire the eat toast AND this one in the same tick — the second
+  // overwrote the first on screen while screen readers/voice got
+  // both. Callers that already toast pass 'combine' and append the
+  // returned suffix; a restored giant passes 'silent' (the field
+  // toast fired behind the start card at boot, unseen, then the
+  // saved-progress note said it again).
+  if(mode==='combine') return ' 🌱 Field grows — border '+WORLD+'!';
+  if(mode!=='silent') toast('🌱 The field grows! New border at '+WORLD+' — more room, more bunnys!');
+  return '';
 }
 function resetField(){
   fieldTier=0; WORLD=FIELD_TIERS[0].world;
@@ -1567,17 +1612,19 @@ function popAI(ai, bySpell){
   // and no mana back — eating it yourself is still the best grow (copy
   // says so). Full coin amounts are always EVEN (v19): the old odd/minimum
   // amounts floored to 40% on small bunnys (5 coins -> 2), breaking "half".
+  const beforeHeight=playerHeight;
   const gain=growthGain(ai.height*(bySpell?0.5:1));
   const fullCoins=Math.min(2000000,Math.max(4, Math.floor(ai.height/12)*2));
   const coinGain=bySpell?fullCoins/2:fullCoins;
   playerHeight=Math.min(MAX_HEIGHT,playerHeight+gain); coins=Math.min(MAX_COINS,coins+coinGain); coinsEarned=Math.min(MAX_COINS,coinsEarned+coinGain); eaten++;
   mana=Math.min(MANA_MAX,mana+(bySpell?0:25)); // spell pops don't refund mana — eating does
-  toast('+'+(gain<1000&&gain%1?gain.toFixed(1):fmt(gain))+' ft, +'+fmt(coinGain)+' coins! '+(bySpell?'Popped ':'Ate ')+ai.name+(bySpell?' with spell ✨':''));
   triggerEat(player); // eat clip for the bunny meal too
   sEat(); sCoin();
   // respawn new AI away
   (function scheduleRespawn(){ setTimeout(()=>{ if(overlayState!=='none'){ scheduleRespawn(); return; } if(ais.length<FIELD_TIERS[fieldTier].ai) spawnAI(false,false); },600); })();
-  checkFieldGrowth();
+  const fieldSuffix=checkFieldGrowth('combine');
+  const badgeSuffix=(beforeHeight<5000&&playerHeight>=5000)?' 🏆 5,000 ft badge earned!':'';
+  toast('+'+(gain<1000&&gain%1?gain.toFixed(1):fmt(gain))+' ft, +'+fmt(coinGain)+' coins! '+(bySpell?'Popped ':'Ate ')+ai.name+(bySpell?' with spell ✨':'')+badgeSuffix+fieldSuffix);
   updateHUD();
 }
 
@@ -1600,6 +1647,18 @@ function updateHUD(){
   progressText.textContent= playerHeight>=5000 ? '🎉 BADGE EARNED! '+fmt(playerHeight)+' ft — keep going!' : fmt(playerHeight)+' / 5,000 ft — '+(5000-Math.floor(playerHeight))+' ft to badge';
   const track=document.getElementById('progressTrack');
   if(track){ track.setAttribute('aria-valuenow',String(Math.round(pct))); track.setAttribute('aria-valuetext',progressText.textContent); }
+  // v29 goal copy: the start-card badge said "PASS 5,000 FT" forever,
+  // even for a restored giant who had already earned the badge (and
+  // "pass" disagreed with the badge earning AT 5,000). It now names
+  // the next milestone, or the legends once every ring is open.
+  const goalBadge=document.getElementById('goalBadge');
+  if(goalBadge){
+    const goalText=playerHeight<5000?'⭐ GOAL: REACH 5,000 FT'
+      :playerHeight<25000?'🏆 5,000 FT BADGE EARNED — NEXT: 25,000 FT'
+      :playerHeight<100000?'🏆 BADGE EARNED — NEXT: 100,000 FT'
+      :'🏆 BADGE EARNED — CHASE THE LEGENDS';
+    if(goalBadge.textContent!==goalText) goalBadge.textContent=goalText;
+  }
   const arr=allHeights();
   // v28 competition ranking: equal heights share a rank (findIndex gave
   // tied bunnys different ranks depending on sort order).
@@ -2029,12 +2088,15 @@ function animate(){
         // carrot 1.5% (min 8) — so they never become obsolete, and eating
         // refills mana.
         const gain=growthGain(Math.max(p.val, Math.floor(playerHeight*(p.isCarrot?0.015:0.004))));
+        const beforePickupHeight=playerHeight;
         playerHeight=Math.min(MAX_HEIGHT,playerHeight+gain); coins=Math.min(MAX_COINS,coins+p.coin); coinsEarned=Math.min(MAX_COINS,coinsEarned+p.coin);
         mana=Math.min(MANA_MAX,mana+(p.isCarrot?12:6));
         triggerEat(player); // eat clip once, then back to idle/hop
-        toast('+'+fmt(gain)+' ft '+(p.isCarrot?'🥕 Carrot!':'✨ Dot!')+'  +'+p.coin+' coins');
         sEat(); if(p.isCarrot) sCoin();
-        scene.remove(p.mesh); disposeObject(p.mesh); pickups.splice(i,1); spawnPickup(); checkFieldGrowth(); updateHUD();
+        scene.remove(p.mesh); disposeObject(p.mesh); pickups.splice(i,1); spawnPickup();
+        const pickupSuffix=checkFieldGrowth('combine')+((beforePickupHeight<5000&&playerHeight>=5000)?' 🏆 5,000 ft badge earned!':'');
+        toast('+'+fmt(gain)+' ft '+(p.isCarrot?'🥕 Carrot!':'✨ Dot!')+'  +'+p.coin+' coins'+pickupSuffix);
+        updateHUD();
       }
     }
     // AI UPDATE
@@ -2246,7 +2308,7 @@ function animate(){
 }
 if(ownedHat) applyHat(ownedHat);
 if(ownedCape) applyCape(ownedCape);
-checkFieldGrowth(); // restored height may already be in a bigger field tier
+checkFieldGrowth('silent'); // restored height may already be in a bigger field tier — no toast behind the start card (v29)
 { const d0=camDistFor(scaleFor(playerHeight)); camera.position.set(0,d0*0.66,d0); camera.lookAt(0,0.45+scaleFor(playerHeight)*0.95,0); }
 if(restoredSave){ const sn=document.getElementById('savedNote'); if(sn){ sn.hidden=false; sn.textContent='💾 Saved progress restored: '+fmt(playerHeight)+' ft, '+coins+' coins, Speed Lv '+levels.speed+', Strength Lv '+levels.strength+(equippedSpell?', '+equippedSpell+' equipped':'')+'.'; } }
 updateEatHint();

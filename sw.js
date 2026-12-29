@@ -1,11 +1,11 @@
-// Bunnys service worker — v28 (CACHE_VERSION v7).
+// Bunnys service worker — v29 (CACHE_VERSION v8).
 // v2 pruned oldest-first across the WHOLE cache, so runtime audio/SFX
 // could evict the precached shell, three.min.js and bunny.glb and
 // offline reload broke. v3: precache entries are protected and never
 // pruned; only runtime entries count toward the cap. JS/GLB/MP3 are
-// network-first (versioned ?v=28 URLs in index.html, SFX included) so BGM/three/GLB/SFX
+// network-first (versioned ?v=29 URLs in index.html, SFX included) so BGM/three/GLB/SFX
 // can never go stale behind SWR; images stay stale-while-revalidate.
-const CACHE_VERSION = 'v7'; // v28: offline BGM range answers below; drop v6 so the old shell cannot linger
+const CACHE_VERSION = 'v8'; // v29: drop v7 so the old shell cannot linger
 const CACHE = 'bunnys-' + CACHE_VERSION;
 const MAX_RUNTIME = 64;
 const PRECACHE = [
@@ -13,23 +13,23 @@ const PRECACHE = [
   './index.html',
   './manifest.webmanifest',
   './icon.webp',
-  './assets/three.min.js?v=28',
-  './assets/models/bunny.glb?v=28',
-  './assets/audio/bgm-grasslands.mp3?v=28',
+  './assets/three.min.js?v=29',
+  './assets/models/bunny.glb?v=29',
+  './assets/audio/bgm-grasslands.mp3?v=29',
   // every SFX precached too — offline first-play used to be silent
   // until each sound had been fetched once online.
-  './assets/audio/eat-sip.mp3?v=28',
-  './assets/audio/eat-drink.mp3?v=28',
-  './assets/audio/coin.mp3?v=28',
-  './assets/audio/buy.mp3?v=28',
-  './assets/audio/pop.mp3?v=28',
-  './assets/audio/squeak.mp3?v=28',
-  './assets/audio/spell.mp3?v=28',
-  './assets/audio/spell-fire.mp3?v=28',
-  './assets/audio/spell-ice.mp3?v=28',
-  './assets/audio/spell-bolt.mp3?v=28',
-  './assets/audio/start-chime.mp3?v=28',
-  './assets/audio/defeat.mp3?v=28'
+  './assets/audio/eat-sip.mp3?v=29',
+  './assets/audio/eat-drink.mp3?v=29',
+  './assets/audio/coin.mp3?v=29',
+  './assets/audio/buy.mp3?v=29',
+  './assets/audio/pop.mp3?v=29',
+  './assets/audio/squeak.mp3?v=29',
+  './assets/audio/spell.mp3?v=29',
+  './assets/audio/spell-fire.mp3?v=29',
+  './assets/audio/spell-ice.mp3?v=29',
+  './assets/audio/spell-bolt.mp3?v=29',
+  './assets/audio/start-chime.mp3?v=29',
+  './assets/audio/defeat.mp3?v=29'
 ];
 const PRECACHE_URLS = new Set(PRECACHE.map(p => new URL(p, self.location.href).href));
 const NETWORK_FIRST = /\.(?:js|glb|mp3|webmanifest)$/i;
