@@ -6,7 +6,7 @@
 <meta name="color-scheme" content="light"/>
 <link rel="icon" href="data:,">
 <title>Bunnys — Grow Tallest</title>
-<script src="assets/three.min.js?v=25"></script>
+<script src="assets/three.min.js?v=26"></script>
 <style>
   *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
   html,body{margin:0;height:100%;overflow:hidden;background:#87c5e8;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;user-select:none}
@@ -23,12 +23,12 @@
   #topLeft .height span{font-size:13px;font-weight:700;color:#ffe27a}
   #topLeft .sub{font-size:12px;opacity:.9;margin-top:4px;display:flex;gap:4px 10px;flex-wrap:wrap}
   .coin{color:#ffd93d;font-weight:800}
-  #progressWrap{grid-area:progress;justify-self:center;width:min(420px,100%);padding:10px 12px 12px;text-align:center;min-width:0}
+  #progressWrap{grid-area:progress;align-self:start;justify-self:center;width:min(420px,100%);padding:10px 12px 12px;text-align:center;min-width:0}
   #progressWrap b{font-size:12px;letter-spacing:.08em;text-transform:uppercase}
   #progressWrap .bar{height:10px;background:rgba(255,255,255,.22);border-radius:999px;overflow:hidden;margin-top:7px}
   #progressBar{height:100%;width:1%;background:linear-gradient(90deg,#7CFC00,#ffe259,#ff7eb3);border-radius:999px;transition:width .3s}
   #progressWrap small{font-size:11px;opacity:.9;overflow-wrap:anywhere}
-  #leaderboard{grid-area:board;justify-self:end;width:196px;padding:10px 12px;min-width:0}
+  #leaderboard{grid-area:board;align-self:start;justify-self:end;width:196px;padding:10px 12px;min-width:0}
   #leaderboard h3{margin:0 0 6px;font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:#ffe27a}
   #leaderboard ol{margin:0;padding-left:18px;font-size:12px;line-height:1.55}
   #leaderboard li{overflow-wrap:anywhere}
@@ -194,7 +194,7 @@
   @media(max-height:500px) and (min-width:560px){
     #topHud{grid-template-columns:minmax(0,auto) minmax(0,1fr) auto;grid-template-areas:"stats progress buttons" "board board board";gap:6px 8px;left:8px;right:8px;top:8px}
     #topLeft{padding:6px 10px}
-    #progressWrap{justify-self:stretch;width:auto;padding:6px 10px 7px;align-self:stretch}
+    #progressWrap{justify-self:stretch;width:auto;padding:6px 10px 7px;align-self:start}
     #progressWrap small{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
     #hudButtons{flex-direction:row;align-items:flex-start;gap:6px}
     #musicBtn,#voiceBtn,#boardBtn{font-size:11px;padding:6px 9px;white-space:nowrap}
@@ -205,6 +205,19 @@
     #startOverlay h1{font-size:22px}
     .shopGrid{grid-template-columns:1fr 1fr}
     .overlay{align-items:center}
+  }
+  /* v26 568px badge fix: at 568-640 wide the one-row HUD left the
+     progress plate ~110px, so the 5,000 FT badge title wrapped/clipped
+     and its text ellipsized away. Progress gets its own full-width row
+     under stats+buttons; the toast floats below both rows. */
+  @media(max-height:500px) and (min-width:560px) and (max-width:680px){
+    #topHud{grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"stats buttons" "progress progress" "board board"}
+    #progressWrap{padding:5px 10px 6px}
+    #progressWrap b{white-space:nowrap}
+    #progressWrap .bar{margin-top:4px}
+    #progressWrap small{white-space:normal;overflow:visible;text-overflow:clip}
+    #toast{top:132px}
+    #hudButtons{flex-direction:row}
   }
 </style>
 <link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#87c5e8"></head>
@@ -274,7 +287,7 @@
         </ul>
       </div>
     </div>
-    <p style="font-size:13px">💡 Fair opening: nearby bunnys are smaller than you; only 3 of the 16 opening bunnys are a little bigger, and they start far away — no giants. Past 250 / 750 / 2,000 / 5,000 / 25,000 / 100,000 ft the field grows and gets meaner (then it tops out). A rival's purple orb slows you briefly and shrinks you about 2%, but chasers slow right down for 2 seconds after a hit — slower than even your slowed hop — so you can genuinely outrun them and escape. Dodge it anyway! Fleeing prey sprint at 3.7 — slower than your 4.2 hop, and the joystick's rim is full speed — and tire out, so a straight chase catches them. Your height, coins, upgrades, spells and leaderboard legends save on this device and restore when you come back; FULL RESET (after being popped) clears the save. (v25)</p>
+    <p style="font-size:13px">💡 Fair opening: nearby bunnys are smaller than you; only 3 of the 16 opening bunnys are a little bigger, and they start far away — no giants. Past 250 / 750 / 2,000 / 5,000 / 25,000 / 100,000 ft the field grows and gets meaner (then it tops out). A rival's purple orb slows you briefly and shrinks you about 2%, but chasers slow right down for 2 seconds after a hit — slower than even your slowed hop — so you can genuinely outrun them and escape. Dodge it anyway! Fleeing prey sprint at 3.7 — slower than your 4.2 hop, and the joystick's rim is full speed — and tire out, so a straight chase catches them. Your height, coins, upgrades, spells and leaderboard legends save on this device and restore when you come back; FULL RESET (after being popped) clears the save. (v26)</p>
     </div>
     <div class="startFooter">
       <p id="scrollHint" hidden>↓ Scroll the card for the rest of the rules ↓</p>
@@ -339,7 +352,7 @@ window.addEventListener('unhandledrejection',function(e){var el=document.getElem
 // "Ice Spell Freeze", "Lightning Strike", "Level Up Chime", "Defeat Stinger".
 // BGM: Rich Integrity Music "Grasslands" instrumental, 72s gentle loop.
 let actx=null, sfxGain=null;
-const SFX_FILES={eatSip:'assets/audio/eat-sip.mp3?v=25',eatDrink:'assets/audio/eat-drink.mp3?v=25',coin:'assets/audio/coin.mp3?v=25',buy:'assets/audio/buy.mp3?v=25',pop:'assets/audio/pop.mp3?v=25',squeak:'assets/audio/squeak.mp3?v=25',spell:'assets/audio/spell.mp3?v=25',spellFire:'assets/audio/spell-fire.mp3?v=25',spellIce:'assets/audio/spell-ice.mp3?v=25',spellBolt:'assets/audio/spell-bolt.mp3?v=25',start:'assets/audio/start-chime.mp3?v=25',defeat:'assets/audio/defeat.mp3?v=25'}; // v25: SFX versioned like BGM/GLB — no stale cached sounds
+const SFX_FILES={eatSip:'assets/audio/eat-sip.mp3?v=26',eatDrink:'assets/audio/eat-drink.mp3?v=26',coin:'assets/audio/coin.mp3?v=26',buy:'assets/audio/buy.mp3?v=26',pop:'assets/audio/pop.mp3?v=26',squeak:'assets/audio/squeak.mp3?v=26',spell:'assets/audio/spell.mp3?v=26',spellFire:'assets/audio/spell-fire.mp3?v=26',spellIce:'assets/audio/spell-ice.mp3?v=26',spellBolt:'assets/audio/spell-bolt.mp3?v=26',start:'assets/audio/start-chime.mp3?v=26',defeat:'assets/audio/defeat.mp3?v=26'}; // v25: SFX versioned like BGM/GLB — no stale cached sounds
 const sfxBuffers={}, sfxRaw={};
 Object.keys(SFX_FILES).forEach(k=>{ fetch(SFX_FILES[k]).then(r=>{ if(!r.ok) throw new Error('sfx '+r.status); return r.arrayBuffer(); }).then(b=>{ sfxRaw[k]=b; decodeSfx(k); }).catch(()=>{}); });
 function decodeSfx(k){ if(!actx||!sfxRaw[k]||sfxBuffers[k]) return; const raw=sfxRaw[k]; delete sfxRaw[k]; actx.decodeAudioData(raw).then(buf=>{ sfxBuffers[k]=buf; }).catch(()=>{}); }
@@ -359,7 +372,7 @@ function sDefeat(){ playSfx('pop',0.9); playSfx('defeat',0.85); }
 // Starts on START HOPPING; the HUD 🎵 button toggles it with a short fade,
 // pausing the track so toggling back on resumes where it left off.
 let musicOn=true, musicStarted=false, musicStep=0;
-const bgm=new Audio('assets/audio/bgm-grasslands.mp3?v=25');
+const bgm=new Audio('assets/audio/bgm-grasslands.mp3?v=26');
 bgm.loop=true; bgm.preload='auto'; bgm.volume=0;
 let bgmFade=null;
 function fadeBgm(target){ clearInterval(bgmFade); bgmFade=setInterval(()=>{ const d=target-bgm.volume; if(Math.abs(d)<0.02){ bgm.volume=target; clearInterval(bgmFade); if(target===0) bgm.pause(); } else bgm.volume+=d*0.25; },50); }
@@ -638,7 +651,7 @@ function attachRiggedBunny(g){
 }
 function loadBunnyModel(){
   try{
-    new THREE.GLTFLoader().load('assets/models/bunny.glb?v=25',gltf=>{
+    new THREE.GLTFLoader().load('assets/models/bunny.glb?v=26',gltf=>{
       bunnyModel=gltf.scene;
       bunnyClips={};
       (gltf.animations||[]).forEach(c=>{
@@ -929,6 +942,8 @@ function setOverlay(state){
   const focusId=state==='start'?'startTitle':state==='shop'?'shopTitle':state==='over'?'overTitle':null;
   if(focusId){ const f=document.getElementById(focusId); if(f) f.focus({preventScroll:true}); }
   else if(document.activeElement&&document.activeElement.blur) document.activeElement.blur();
+  if(state==='shop'){ const t=document.getElementById('toast'); if(t) t.style.opacity=0;
+    const f=document.getElementById('shopFeedback'); if(f) f.textContent=''; }
   if(prev==='shop'&&state==='none') toast('Back to the field — game resumed!');
   if(state==='start') requestAnimationFrame(updateScrollHint);
   updateHUD();
@@ -1156,7 +1171,11 @@ function updateAILabel(ai){
   // v25: cap the label's on-screen size by camera distance — zoomed-in
   // portrait made nearby labels cover half the narrow screen.
   const camDistLabel=ai.pos.distanceTo(camera.position);
-  const labelW=Math.max(1.3,Math.min(2.6*labelGrow,camDistLabel*0.10));
+  // v26: constant on-screen size — the old cap (2.6*labelGrow, max 7.8
+  // world units) shrank to unreadable at giant camera distances (~300).
+  // Width now tracks camera distance (~15% of it), floored for nearby
+  // small bunnys and capped so a far label never fills the screen.
+  const labelW=Math.max(1.2,Math.min(48,camDistLabel*0.15));
   sp.scale.set(labelW/aiScale,labelW*0.25/aiScale,1); sp.position.y=2.8;
   const labelDist=ai.pos.distanceTo(playerPos);
   const labelRange=110+Math.min(140,scaleFor(playerHeight)*2);
@@ -1462,19 +1481,25 @@ document.querySelectorAll('#toast').forEach((el,i)=>{ if(i>0) el.remove(); });
 document.querySelectorAll('#srLive').forEach((el,i)=>{ if(i>0) el.remove(); });
 function toast(msg){ const t=document.getElementById('toast');
   const nowT=performance.now();
+  const inShop=overlayState==='shop';
+  // v26: exactly ONE visible copy. In the shop the feedback line inside
+  // the card is the copy and the HUD toast stays hidden (it used to show
+  // through the translucent overlay as a second copy); outside the shop
+  // the HUD toast is the copy and stale shop feedback is cleared.
+  function showOnce(){
+    if(inShop){ t.style.opacity=0; clearTimeout(toastTimer);
+      const f=document.getElementById('shopFeedback'); if(f) f.textContent=msg; }
+    else { const f=document.getElementById('shopFeedback'); if(f&&f.textContent) f.textContent='';
+      t.style.opacity=1; clearTimeout(toastTimer); toastTimer=setTimeout(()=>t.style.opacity=0,1600); }
+  }
   if(msg===lastToastMsg && nowT-lastToastAt<900){ // duplicate: just keep it up, don't re-announce/re-speak
-    lastToastAt=nowT; t.style.opacity=1; clearTimeout(toastTimer); toastTimer=setTimeout(()=>t.style.opacity=0,1600);
-    if(overlayState==='shop'){ const f=document.getElementById('shopFeedback'); if(f) f.textContent=msg; }
-    return;
+    lastToastAt=nowT; showOnce(); return;
   }
   lastToastMsg=msg; lastToastAt=nowT;
   t.textContent=msg;
   // clear-then-set so a repeated message re-announces to screen readers
   const sr=document.getElementById('srLive'); if(sr){ sr.textContent=''; requestAnimationFrame(()=>{ sr.textContent=msg; }); }
-  t.style.opacity=1; clearTimeout(toastTimer); toastTimer=setTimeout(()=>t.style.opacity=0,1600);
-  // the HUD toast sits under the shop overlay, so mirror shop feedback
-  // (bought / equipped / can't afford) into a visible line inside the shop
-  if(overlayState==='shop'){ const f=document.getElementById('shopFeedback'); if(f) f.textContent=msg; }
+  showOnce();
   speakPopUp(msg); }
 
 // SHOP RENDER
@@ -1643,6 +1668,10 @@ function resetGame(full){
     player.userData.cape.material.opacity=0;
   } else if(coins<25) coins=25; // Hop Again keeps coins/upgrades/spells (copy says so)
   playerPos.set(0,0,0); playerAngle=Math.PI; player.rotation.y=Math.PI; camYaw=0; camZoom=1; gameOver=false; playing=true; mana=MANA_MAX; spellCooldown=0; playerSlowT=0; playerEscapeT=0; npcSpellGate=4;
+  // v26: snap the camera back to the 45 ft framing NOW — lerping down
+  // from a giant run's ~300-unit distance left the new bunny a speck
+  // (and fog/far tuned for a giant) for the first seconds of the run.
+  { const d0=camDistFor(scaleFor(playerHeight)); camera.position.set(0,d0*0.66,d0); camera.lookAt(0,0.45+scaleFor(playerHeight)*0.95,0); }
   document.getElementById('eatHint').style.display='none';
   resetField();
   pickups.forEach(pk=>{ scene.remove(pk.mesh); disposeObject(pk.mesh); }); pickups=[];
@@ -1832,7 +1861,7 @@ function animate(){
 
     // PICKUPS — generous eat radius so hops reliably collect dots/carrots.
     // Uses flat (XZ) distance so the hop height never causes a miss.
-    const pickupScale=Math.max(1,Math.min(9,Math.pow(pScale,0.62))); // v25: dots/carrots grow with a giant player (capped) instead of vanishing at camera distance
+    const pickupScale=Math.max(1,Math.min(20,Math.pow(pScale,0.75))); // v26: cap 9 still vanished at giant (72x) camera distance — dots/carrots now stay readable
     for(let i=pickups.length-1;i>=0;i--){
       if(paused) break; // frozen behind an overlay
       const p=pickups[i]; if(Math.abs((p._vs||0)-pickupScale)>0.01){ p._vs=pickupScale; p.mesh.scale.setScalar(pickupScale); } p.bob+=dt*3; p.mesh.position.y=0; if(p.inner) p.inner.position.y= p.isCarrot?0:0.45+Math.sin(p.bob)*0.12; p.mesh.rotation.y+=dt*0.8;

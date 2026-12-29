@@ -1,11 +1,11 @@
-// Bunnys service worker — v25 (CACHE_VERSION v4).
+// Bunnys service worker — v26 (CACHE_VERSION v5).
 // v2 pruned oldest-first across the WHOLE cache, so runtime audio/SFX
 // could evict the precached shell, three.min.js and bunny.glb and
 // offline reload broke. v3: precache entries are protected and never
 // pruned; only runtime entries count toward the cap. JS/GLB/MP3 are
-// network-first (versioned ?v=25 URLs in index.html, SFX included) so BGM/three/GLB/SFX
+// network-first (versioned ?v=26 URLs in index.html, SFX included) so BGM/three/GLB/SFX
 // can never go stale behind SWR; images stay stale-while-revalidate.
-const CACHE_VERSION = 'v4'; // v25: drop the old cache so unversioned SFX entries cannot linger
+const CACHE_VERSION = 'v5'; // v26: SFX precached below; drop v4 so the old shell cannot linger
 const CACHE = 'bunnys-' + CACHE_VERSION;
 const MAX_RUNTIME = 64;
 const PRECACHE = [
@@ -13,9 +13,23 @@ const PRECACHE = [
   './index.html',
   './manifest.webmanifest',
   './icon.webp',
-  './assets/three.min.js?v=25',
-  './assets/models/bunny.glb?v=25',
-  './assets/audio/bgm-grasslands.mp3?v=25'
+  './assets/three.min.js?v=26',
+  './assets/models/bunny.glb?v=26',
+  './assets/audio/bgm-grasslands.mp3?v=26',
+  // v26: every SFX precached too — offline first-play used to be silent
+  // until each sound had been fetched once online.
+  './assets/audio/eat-sip.mp3?v=26',
+  './assets/audio/eat-drink.mp3?v=26',
+  './assets/audio/coin.mp3?v=26',
+  './assets/audio/buy.mp3?v=26',
+  './assets/audio/pop.mp3?v=26',
+  './assets/audio/squeak.mp3?v=26',
+  './assets/audio/spell.mp3?v=26',
+  './assets/audio/spell-fire.mp3?v=26',
+  './assets/audio/spell-ice.mp3?v=26',
+  './assets/audio/spell-bolt.mp3?v=26',
+  './assets/audio/start-chime.mp3?v=26',
+  './assets/audio/defeat.mp3?v=26'
 ];
 const PRECACHE_URLS = new Set(PRECACHE.map(p => new URL(p, self.location.href).href));
 const NETWORK_FIRST = /\.(?:js|glb|mp3|webmanifest)$/i;
