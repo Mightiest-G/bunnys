@@ -6,7 +6,7 @@
 <meta name="color-scheme" content="light"/>
 <link rel="icon" href="data:,">
 <title>Bunnys — Grow Tallest</title>
-<script src="assets/three.min.js?v=30"></script>
+<script src="assets/three.min.js?v=31"></script>
 <style>
   *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
   html,body{margin:0;height:100%;overflow:hidden;background:#87c5e8;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;user-select:none}
@@ -327,7 +327,7 @@
     <h3>👑 Tallest Bunnys</h3>
     <ol id="lbList"></ol>
   </div>
-  <div id="toast" aria-hidden="true">+8 ft!</div>
+  <div id="toast" aria-hidden="true"></div>
 </div>
 
 <div id="eatHint" aria-hidden="true">Drag / WASD to hop • Q/E or right-drag = rotate camera • Wheel or +/− = zoom • Space = cast spell</div>
@@ -370,7 +370,7 @@
         </ul>
       </div>
     </div>
-    <p style="font-size:13px">💡 Fair opening: nearby bunnys are smaller than you; only 3 of the 16 opening bunnys are a little bigger, and they start far away — no giants. Past 250 / 750 / 2,000 / 5,000 / 25,000 / 100,000 ft the field grows and gets meaner (then it tops out). A rival's purple orb slows you briefly and shrinks you about 2%, but chasers slow right down for 2 seconds after a hit — slower than even your slowed hop — so you can genuinely outrun them and escape. Dodge it anyway! Fleeing prey sprint at 3.7 — slower than your 4.2 hop, and the joystick's rim is full speed — and tire out, so a straight chase catches them. Your height, coins, upgrades, spells and leaderboard legends save on this device and restore when you come back; FULL RESET (after being popped) clears the save. (v30)</p>
+    <p style="font-size:13px">💡 Fair opening: nearby bunnys are smaller than you; only 3 of the 16 opening bunnys are a little bigger, and they start far away — no giants. Past 250 / 750 / 2,000 / 5,000 / 25,000 / 100,000 ft the field grows and gets meaner (then it tops out). A rival's purple orb slows you briefly and shrinks you about 2%, but chasers slow right down for 2 seconds after a hit — slower than even your slowed hop — so you can genuinely outrun them and escape. Dodge it anyway! Fleeing prey sprint at 3.7 — slower than your 4.2 hop, and the joystick's rim is full speed — and tire out, so a straight chase catches them. Your height, coins, upgrades, spells and leaderboard legends save on this device and restore when you come back; FULL RESET (after being popped) clears the save. (v31)</p>
     </div>
     <div class="startFooter">
       <p id="scrollHint" hidden>↓ Scroll the card for the rest of the rules ↓</p>
@@ -393,7 +393,7 @@
       </span>
     </div>
     <p style="margin:6px 0 0">Coins come from dots, carrots, and popping bunnys. Upgrades apply instantly. The game is paused while you shop.</p>
-    <p id="shopFeedback" style="margin:8px 0 0;font-weight:700;color:#2ea44f;min-height:1.2em"></p>
+    <p id="shopFeedback" aria-hidden="true" style="margin:8px 0 0;font-weight:700;color:#2ea44f;min-height:1.2em"></p>
     <div class="shopScroll" id="shopScroll">
       <div class="shopGrid" id="shopGrid"></div>
     </div>
@@ -435,7 +435,7 @@ window.addEventListener('unhandledrejection',function(e){var el=document.getElem
 // "Ice Spell Freeze", "Lightning Strike", "Level Up Chime", "Defeat Stinger".
 // BGM: Rich Integrity Music "Grasslands" instrumental, 72s gentle loop.
 let actx=null, sfxGain=null;
-const SFX_FILES={eatSip:'assets/audio/eat-sip.mp3?v=30',eatDrink:'assets/audio/eat-drink.mp3?v=30',coin:'assets/audio/coin.mp3?v=30',buy:'assets/audio/buy.mp3?v=30',pop:'assets/audio/pop.mp3?v=30',squeak:'assets/audio/squeak.mp3?v=30',spell:'assets/audio/spell.mp3?v=30',spellFire:'assets/audio/spell-fire.mp3?v=30',spellIce:'assets/audio/spell-ice.mp3?v=30',spellBolt:'assets/audio/spell-bolt.mp3?v=30',start:'assets/audio/start-chime.mp3?v=30',defeat:'assets/audio/defeat.mp3?v=30'}; // v25: SFX versioned like BGM/GLB — no stale cached sounds
+const SFX_FILES={eatSip:'assets/audio/eat-sip.mp3?v=31',eatDrink:'assets/audio/eat-drink.mp3?v=31',coin:'assets/audio/coin.mp3?v=31',buy:'assets/audio/buy.mp3?v=31',pop:'assets/audio/pop.mp3?v=31',squeak:'assets/audio/squeak.mp3?v=31',spell:'assets/audio/spell.mp3?v=31',spellFire:'assets/audio/spell-fire.mp3?v=31',spellIce:'assets/audio/spell-ice.mp3?v=31',spellBolt:'assets/audio/spell-bolt.mp3?v=31',start:'assets/audio/start-chime.mp3?v=31',defeat:'assets/audio/defeat.mp3?v=31'}; // v25: SFX versioned like BGM/GLB — no stale cached sounds
 const sfxBuffers={}, sfxRaw={};
 Object.keys(SFX_FILES).forEach(k=>{ fetch(SFX_FILES[k]).then(r=>{ if(!r.ok) throw new Error('sfx '+r.status); return r.arrayBuffer(); }).then(b=>{ sfxRaw[k]=b; decodeSfx(k); }).catch(()=>{}); });
 function decodeSfx(k){ if(!actx||!sfxRaw[k]||sfxBuffers[k]) return; const raw=sfxRaw[k]; delete sfxRaw[k]; actx.decodeAudioData(raw).then(buf=>{ sfxBuffers[k]=buf; }).catch(()=>{}); }
@@ -455,7 +455,7 @@ function sDefeat(){ playSfx('pop',0.9); playSfx('defeat',0.85); }
 // Starts on START HOPPING; the HUD 🎵 button toggles it with a short fade,
 // pausing the track so toggling back on resumes where it left off.
 let musicOn=true, musicStarted=false, musicStep=0;
-const bgm=new Audio('assets/audio/bgm-grasslands.mp3?v=30');
+const bgm=new Audio('assets/audio/bgm-grasslands.mp3?v=31');
 bgm.loop=true; bgm.preload='auto'; bgm.volume=0;
 let bgmFade=null;
 function fadeBgm(target){ clearInterval(bgmFade); bgmFade=setInterval(()=>{ const d=target-bgm.volume; if(Math.abs(d)<0.02){ bgm.volume=target; clearInterval(bgmFade); if(target===0) bgm.pause(); } else bgm.volume+=d*0.25; },50); }
@@ -738,7 +738,7 @@ function attachRiggedBunny(g){
 }
 function loadBunnyModel(){
   try{
-    new THREE.GLTFLoader().load('assets/models/bunny.glb?v=30',gltf=>{
+    new THREE.GLTFLoader().load('assets/models/bunny.glb?v=31',gltf=>{
       bunnyModel=gltf.scene;
       bunnyClips={};
       (gltf.animations||[]).forEach(c=>{
@@ -1020,7 +1020,7 @@ function setOverlay(state){
   clearInput();
   // Background HUD/controls are inert behind an overlay — unreachable by
   // pointer AND by keyboard/screen reader, not just covered visually.
-  ['topHud','bottomBar','camControls','eatHint'].forEach(id=>{
+  ['topHud','bottomBar','camControls','eatHint','game'].forEach(id=>{
     const el=document.getElementById(id); if(el) el.inert=state!=='none';
   });
   // Focus follows the dialog into its heading on open. On shop close it is
@@ -1028,7 +1028,12 @@ function setOverlay(state){
   // field, and a focused SHOP button would swallow Space and reopen the shop.
   const focusId=state==='start'?'startTitle':state==='shop'?'shopTitle':state==='over'?'overTitle':null;
   if(focusId){ const f=document.getElementById(focusId); if(f) f.focus({preventScroll:true}); }
-  else if(document.activeElement&&document.activeElement.blur) document.activeElement.blur();
+  else { // v31: restore focus to the field canvas, not BODY — SR users kept
+    // their place and Space still casts (canvas is not a button, so it
+    // cannot swallow Space and reopen the shop like a focused SHOP would).
+    const cv=renderer&&renderer.domElement; if(cv) cv.focus({preventScroll:true});
+    else if(document.activeElement&&document.activeElement.blur) document.activeElement.blur();
+  }
   if(state==='shop'){ const t=document.getElementById('toast'); if(t) t.style.opacity=0;
     const f=document.getElementById('shopFeedback'); if(f) f.textContent=''; }
   if(prev==='shop'&&state==='none') toast('Back to the field — game resumed!');
@@ -1266,7 +1271,11 @@ function updateAILabel(ai){
   // world units) shrank to unreadable at giant camera distances (~300).
   // Width now tracks camera distance (~15% of it), floored for nearby
   // small bunnys and capped so a far label never fills the screen.
-  const labelW=Math.max(1.2,Math.min(48,camDistLabel*0.15));
+  // v31: 0.15*dist (cap 48) made giant-scale labels ~1/4 screen wide and
+  // they blanketed HUD/buttons/each other. 0.10*dist, cap 30, and never
+  // wider than 24% of the visible width at that depth.
+  const _visH=2*Math.max(1,camDistLabel)*Math.tan((camera.fov*Math.PI/180)/2);
+  const labelW=Math.max(1.2,Math.min(30,camDistLabel*0.10,_visH*Math.max(0.3,camera.aspect)*0.24));
   sp.scale.set(labelW/aiScale,labelW*0.25/aiScale,1); // position.y owned by declutterLabels (stagger smoothing)
   sp.userData.labelW=labelW; sp.userData.aiScale=aiScale; sp.userData.camDist=camDistLabel;
   const labelDist=ai.pos.distanceTo(playerPos);
@@ -1318,7 +1327,7 @@ function refreshHudObstacles(){
   if(now-_hudObstaclesAt<500) return;
   _hudObstaclesAt=now;
   _hudObstacles=[];
-  for(const id of ['topLeft','hudButtons','progressWrap','leaderboard','bottomBar','camControls','toast','eatHint']){ // v30: toast/hint plates occlude labels too
+  for(const id of ['topLeft','hudButtons','progressWrap','leaderboard','bottomBar','camControls','toast','eatHint','shopBtn','spellBtn','musicBtn','voiceBtn']){ // v30: toast/hint plates occlude labels too
     const el=document.getElementById(id);
     if(!el) continue;
     const r=el.getBoundingClientRect();
@@ -1351,8 +1360,17 @@ function declutterLabels(){
   }
   const items=_labelItems.slice(0,n);
   items.sort((a,b)=>(b.threat-a.threat)||(a.d2-b.d2));
-  let keptN=0;
+  // v31 density cap: at giant scale the label range covers the whole herd
+  // and 20+ tags stacked over the field/HUD. Only the 12 most relevant
+  // (threats, then nearest) may show; the rest fade out entirely.
+  const MAX_LABELS=12;
+  let keptN=0, shownN=0;
   for(const it of items){
+    if(shownN>=MAX_LABELS && !it.threat){
+      if(it.sp.material) it.sp.material.opacity+=(0-it.sp.material.opacity)*0.3;
+      continue;
+    }
+    shownN++;
     let level=0,placed=false;
     for(;level<=2;level++){
       const y=it.y-level*it.h*1.08;
@@ -1383,7 +1401,7 @@ function declutterLabels(){
       // v29: under a HUD plate = fade out (threats keep a faint hint)
       const lx0=it.x-it.w/2, lx1=it.x+it.w/2, ly0=topY-it.h/2, ly1=topY+it.h/2;
       for(const o of _hudObstacles){
-        if(lx1>o.x0&&lx0<o.x1&&ly1>o.y0&&ly0<o.y1){ target=Math.min(target,it.threat?0.3:0.08); break; }
+        if(lx1>o.x0&&lx0<o.x1&&ly1>o.y0&&ly0<o.y1){ target=0; break; } // v31: fully out from under HUD/buttons, no peeking text
       }
       sp.material.opacity+=(target-sp.material.opacity)*0.3;
       if(Math.abs(target-sp.material.opacity)<0.01) sp.material.opacity=target;
@@ -1705,21 +1723,29 @@ function toast(msg){ const t=document.getElementById('toast');
   // through the translucent overlay as a second copy); outside the shop
   // the HUD toast is the copy and stale shop feedback is cleared.
   function showOnce(){
-    if(inShop){ t.style.opacity=0; clearTimeout(toastTimer);
-      const f=document.getElementById('shopFeedback'); if(f) f.textContent=msg; }
-    else { const f=document.getElementById('shopFeedback'); if(f&&f.textContent) f.textContent='';
-      t.style.opacity=1; clearTimeout(toastTimer); toastTimer=setTimeout(()=>t.style.opacity=0,1600); }
+    // v31: exactly ONE copy of the text exists in the DOM at any time —
+    // the hidden copy is emptied, not just faded (duplicate toast text in
+    // shopFeedback + #toast was read twice / flagged as duplicated DOM).
+    const f=document.getElementById('shopFeedback');
+    if(inShop){ t.style.opacity=0; t.textContent=''; clearTimeout(toastTimer);
+      if(f) f.textContent=msg; }
+    else { if(f&&f.textContent) f.textContent='';
+      t.textContent=msg;
+      t.style.opacity=1; clearTimeout(toastTimer);
+      toastTimer=setTimeout(()=>{ t.style.opacity=0; t.textContent=''; },1600); }
   }
   if(msg===lastToastMsg && nowT-lastToastAt<2500){ // v30: widened duplicate window
     lastToastAt=nowT; showOnce(); return;
   }
   lastToastMsg=msg; lastToastAt=nowT;
-  t.textContent=msg;
   showOnce();
   // v30 coalesce: two toasts same tick announced/spoke both. Only latest in 150ms reaches live region + voice.
   clearTimeout(toast._announceTimer);
   toast._announceTimer=setTimeout(()=>{
-    const sr=document.getElementById('srLive'); if(sr){ sr.textContent=''; requestAnimationFrame(()=>{ sr.textContent=msg; }); }
+    const sr=document.getElementById('srLive');
+    if(sr && toast._announced!==msg){ toast._announced=msg;
+      sr.textContent=''; requestAnimationFrame(()=>{ sr.textContent=msg;
+        setTimeout(()=>{ if(sr.textContent===msg){ sr.textContent=''; toast._announced=''; } },4000); }); }
     speakPopUp(msg);
   },150);
 }
@@ -1728,7 +1754,7 @@ function toast(msg){ const t=document.getElementById('toast');
 function renderShop(){
   const grid=document.getElementById('shopGrid');
   // v30: re-render dropped keyboard focus to body (shop trap). Restore to same item.
-  const _focusId=document.activeElement&&grid.contains(document.activeElement)?document.activeElement.dataset.itemId:null;
+  const _focusId=(document.activeElement&&grid.contains(document.activeElement)?document.activeElement.dataset.itemId:null)||renderShop._lastFocusId||null;
   grid.innerHTML='';
   shopData.forEach(item=>{
     const div=document.createElement('div'); div.className='shopItem';
@@ -1780,7 +1806,8 @@ function renderShop(){
     div.appendChild(btn); grid.appendChild(div);
   });
   document.getElementById('shopCoins').textContent=fmt(coins);
-  if(_focusId){ const nb=grid.querySelector('button[data-item-id="'+_focusId+'"]'); if(nb) nb.focus({preventScroll:true}); }
+  if(_focusId && overlayState==='shop'){ const nb=grid.querySelector('button[data-item-id="'+_focusId+'"]');
+    if(nb && (grid.contains(document.activeElement)||document.activeElement===document.body)) nb.focus({preventScroll:true}); }
 }
 function applyHat(type){ const holder=player.userData.hatHolder; while(holder.children.length){ const old=holder.children[0]; holder.remove(old); disposeObject(old); } holder.add(makeHat(type)); ownedHat=type; }
 function applyCape(color){ const cape=player.userData.cape; cape.material.color.setHex(color); cape.material.opacity=1; ownedCape=color; }
@@ -1807,6 +1834,15 @@ renderer.domElement.addEventListener('pointerup',e=>{ if(e.pointerId===orbitId){
 renderer.domElement.addEventListener('pointercancel',e=>{ if(e.pointerId===orbitId) orbitId=null; if(e.pointerId===dragId){ dragId=null; dragStart=null; if(!joyActive){inputVec.x=0;inputVec.z=0;} } });
 // mouse wheel zoom (not while scrolling an overlay card / shop)
 window.addEventListener('wheel',e=>{ if(e.target.closest && e.target.closest('.overlay')) return; e.preventDefault(); camZoom=clampZoom()+ (e.deltaY>0?0.12:-0.12); clampZoom(); },{passive:false});
+// v31 focus guard: if focus ever lands outside the open dialog (canvas/HUD
+// behind it), pull it straight back to the dialog heading.
+document.addEventListener('focusin',e=>{
+  if(overlayState==='none') return;
+  const ov=document.getElementById(overlayState==='shop'?'shopOverlay':overlayState==='over'?'overOverlay':'startOverlay');
+  if(ov && !ov.contains(e.target)){
+    const h=ov.querySelector('[tabindex="-1"]'); if(h) h.focus({preventScroll:true});
+  }
+});
 window.addEventListener('keydown',e=>{
   // Behind an overlay the keyboard belongs to the dialog: Escape closes the
   // shop, Space/Enter activate the focused button natively, and movement
@@ -1817,7 +1853,9 @@ window.addEventListener('keydown',e=>{
     if(e.key==='Tab'){
       const ov=document.getElementById(overlayState==='shop'?'shopOverlay':overlayState==='over'?'overOverlay':'startOverlay');
       if(ov){
-        const focusables=[...ov.querySelectorAll('button,[href],input,select,textarea,[tabindex]:not([tabindex="-1"])')].filter(el=>el.offsetParent!==null||el===document.activeElement);
+        // v31: offsetParent is null for fixed-position subtrees in some
+        // engines, which emptied the trap list and let Tab escape to HUD.
+        const focusables=[...ov.querySelectorAll('button,[href],input,select,textarea,[tabindex]:not([tabindex="-1"])')].filter(el=>el.getClientRects().length>0&&!el.disabled);
         if(focusables.length){
           const idx=focusables.indexOf(document.activeElement);
           e.preventDefault();
@@ -1853,6 +1891,7 @@ document.getElementById('closeShopX').onclick=closeShopNow;
 document.getElementById('shopOverlay').addEventListener('pointerdown',e=>{ if(e.target===e.currentTarget) closeShopNow(); }); // tap outside the card = back to field
 function updateShopHint(){ const sc=document.getElementById('shopScroll'),h=document.getElementById('shopScrollHint'); if(sc&&h) h.hidden=sc.scrollHeight<=sc.clientHeight+4||sc.scrollTop+sc.clientHeight>=sc.scrollHeight-4; }
 document.getElementById('shopScroll').addEventListener('scroll',updateShopHint,{passive:true});
+document.getElementById('shopGrid').addEventListener('focusin',e=>{ if(e.target&&e.target.dataset&&e.target.dataset.itemId) renderShop._lastFocusId=e.target.dataset.itemId; });
 document.getElementById('spellBtn').onclick=castSpell;
 document.getElementById('musicBtn').onclick=()=>{ audio(); if(playing&&!musicStarted) startMusic(); setMusic(!musicOn); toast(musicOn?'🎵 Music on':'🎵 Music off'); };
 document.getElementById('boardBtn').onclick=()=>{ const hud=document.getElementById('topHud'); const open=hud.classList.toggle('boardOpen'); const b=document.getElementById('boardBtn'); b.setAttribute('aria-expanded',String(open)); b.textContent=open?'👑 Hide board':'👑 Board'; };
@@ -2089,6 +2128,35 @@ function animate(){
               avoidX+=-side*perp.x*need;
               avoidZ+=-side*perp.z*need;
               lift=Math.max(lift,(clearR-distC)*0.45);
+            }
+          }
+        }
+      }
+      // v31: same steering for a foreground GIANT bunny on the sight line —
+      // it filled the screen and hid the player completely. Steer/lift the
+      // camera around any AI whose body crosses camera->player.
+      if(abLen2>0.001){
+        const dirFlat2=_camDir.set(ab.x,0,ab.z);
+        if(dirFlat2.lengthSq()>0.001){
+          dirFlat2.normalize();
+          const perp2=_camPerp.set(-dirFlat2.z,0,dirFlat2.x);
+          for(const ai of ais){
+            const aiS=scaleFor(ai.height);
+            if(aiS<pScale*0.8) continue; // only big bodies can hide the player
+            const c=_camAc.set(ai.pos.x,aiS*1.1,ai.pos.z);
+            const ac=_camSigned.subVectors(c,desired);
+            let tt=ac.dot(ab)/abLen2;
+            if(tt<0.04||tt>0.92) continue;
+            const closest=_camClosest.copy(desired).addScaledVector(ab,tt);
+            const distC=closest.distanceTo(c);
+            const clearR=bodyRadius(aiS)*1.15+0.6;
+            if(distC<clearR){
+              const signed=_camSigned.subVectors(c,closest).dot(perp2);
+              const side=signed>=0?1:-1;
+              const need=Math.min((clearR-distC)/Math.max(0.3,1-tt),Math.max(10,camDist*0.35));
+              avoidX+=-side*perp2.x*need;
+              avoidZ+=-side*perp2.z*need;
+              lift=Math.max(lift,(clearR-distC)*0.5);
             }
           }
         }
@@ -2339,7 +2407,7 @@ function animate(){
 }
 if(ownedHat) applyHat(ownedHat);
 if(ownedCape) applyCape(ownedCape);
-checkFieldGrowth('silent'); // restored height may already be in a bigger field tier — no toast behind the start card (v30)
+checkFieldGrowth('silent'); // restored height may already be in a bigger field tier — no toast behind the start card (v31)
 { const d0=camDistFor(scaleFor(playerHeight)); camera.position.set(0,d0*0.66,d0); camera.lookAt(0,0.45+scaleFor(playerHeight)*0.95,0); }
 if(restoredSave){ const sn=document.getElementById('savedNote'); if(sn){ sn.hidden=false; sn.textContent='💾 Saved progress restored: '+fmt(playerHeight)+' ft, '+coins+' coins, Speed Lv '+levels.speed+', Strength Lv '+levels.strength+(equippedSpell?', '+equippedSpell+' equipped':'')+'.'; } }
 updateEatHint();
