@@ -6,7 +6,7 @@
 <meta name="color-scheme" content="light"/>
 <link rel="icon" href="data:,">
 <title>Bunnys — Grow Tallest</title>
-<script src="assets/three.min.js?v=34"></script>
+<script src="assets/three.min.js?v=36"></script>
 <style>
   *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
   html,body{margin:0;height:100%;overflow:hidden;background:#87c5e8;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;user-select:none}
@@ -392,7 +392,7 @@
         </ul>
       </div>
     </div>
-    <p style="font-size:13px">💡 Fair opening: nearby bunnys are smaller than you; only 3 of the 16 opening bunnys are a little bigger, and they start far away — no giants. Past 250 / 750 / 2,000 / 5,000 / 25,000 / 100,000 ft the field grows and gets meaner (then it tops out). A rival's purple orb slows you briefly and shrinks you about 2%, but chasers slow right down for 2 seconds after a hit — slower than even your slowed hop — so you can genuinely outrun them and escape. Dodge it anyway! Fleeing prey sprint at 3.7 — slower than your 4.2 hop, and the joystick's rim is full speed — and tire out, so a straight chase catches them. Your height, coins, upgrades, spells and leaderboard legends save on this device and restore when you come back; FULL RESET (after being popped) clears the save. (v34)</p>
+    <p style="font-size:13px">💡 Fair opening: nearby bunnys are smaller than you; only 3 of the 16 opening bunnys are a little bigger, and they start far away — no giants. Past 250 / 750 / 2,000 / 5,000 / 25,000 / 100,000 ft the field grows and gets meaner (then it tops out). A rival's purple orb slows you briefly and shrinks you about 2%, but chasers slow right down for 2 seconds after a hit — slower than even your slowed hop — so you can genuinely outrun them and escape. Dodge it anyway! Fleeing prey sprint at 3.7 — slower than your 4.2 hop, and the joystick's rim is full speed — and tire out, so a straight chase catches them. Your height, coins, upgrades, spells and leaderboard legends save on this device and restore when you come back; FULL RESET (after being popped) clears the save. (v36)</p>
     </div>
     <div class="startFooter">
       <p id="scrollHint" hidden>↓ Scroll the card for the rest of the rules ↓</p>
@@ -462,7 +462,7 @@ window.addEventListener('unhandledrejection',function(e){var el=document.getElem
 // "Ice Spell Freeze", "Lightning Strike", "Level Up Chime", "Defeat Stinger".
 // BGM: Rich Integrity Music "Grasslands" instrumental, 72s gentle loop.
 let actx=null, sfxGain=null;
-const SFX_FILES={eatSip:'assets/audio/eat-sip.mp3?v=34',eatDrink:'assets/audio/eat-drink.mp3?v=34',coin:'assets/audio/coin.mp3?v=34',buy:'assets/audio/buy.mp3?v=34',pop:'assets/audio/pop.mp3?v=34',squeak:'assets/audio/squeak.mp3?v=34',spell:'assets/audio/spell.mp3?v=34',spellFire:'assets/audio/spell-fire.mp3?v=34',spellIce:'assets/audio/spell-ice.mp3?v=34',spellBolt:'assets/audio/spell-bolt.mp3?v=34',start:'assets/audio/start-chime.mp3?v=34',defeat:'assets/audio/defeat.mp3?v=34'}; // v25: SFX versioned like BGM/GLB — no stale cached sounds
+const SFX_FILES={eatSip:'assets/audio/eat-sip.mp3?v=36',eatDrink:'assets/audio/eat-drink.mp3?v=36',coin:'assets/audio/coin.mp3?v=36',buy:'assets/audio/buy.mp3?v=36',pop:'assets/audio/pop.mp3?v=36',squeak:'assets/audio/squeak.mp3?v=36',spell:'assets/audio/spell.mp3?v=36',spellFire:'assets/audio/spell-fire.mp3?v=36',spellIce:'assets/audio/spell-ice.mp3?v=36',spellBolt:'assets/audio/spell-bolt.mp3?v=36',start:'assets/audio/start-chime.mp3?v=36',defeat:'assets/audio/defeat.mp3?v=36'}; // v25: SFX versioned like BGM/GLB — no stale cached sounds
 const sfxBuffers={}, sfxRaw={};
 Object.keys(SFX_FILES).forEach(k=>{ fetch(SFX_FILES[k]).then(r=>{ if(!r.ok) throw new Error('sfx '+r.status); return r.arrayBuffer(); }).then(b=>{ sfxRaw[k]=b; decodeSfx(k); }).catch(()=>{}); });
 function decodeSfx(k){ if(!actx||!sfxRaw[k]||sfxBuffers[k]) return; const raw=sfxRaw[k]; delete sfxRaw[k]; actx.decodeAudioData(raw).then(buf=>{ sfxBuffers[k]=buf; }).catch(()=>{}); }
@@ -482,7 +482,7 @@ function sDefeat(){ playSfx('pop',0.9); playSfx('defeat',0.85); }
 // Starts on START HOPPING; the HUD 🎵 button toggles it with a short fade,
 // pausing the track so toggling back on resumes where it left off.
 let musicOn=true, musicStarted=false, musicStep=0;
-const bgm=new Audio('assets/audio/bgm-grasslands.mp3?v=34');
+const bgm=new Audio('assets/audio/bgm-grasslands.mp3?v=36');
 bgm.loop=true; bgm.preload='auto'; bgm.volume=0;
 let bgmFade=null;
 function fadeBgm(target){ clearInterval(bgmFade); bgmFade=setInterval(()=>{ const d=target-bgm.volume; if(Math.abs(d)<0.02){ bgm.volume=target; clearInterval(bgmFade); if(target===0) bgm.pause(); } else bgm.volume+=d*0.25; },50); }
@@ -765,7 +765,7 @@ function attachRiggedBunny(g){
 }
 function loadBunnyModel(){
   try{
-    new THREE.GLTFLoader().load('assets/models/bunny.glb?v=34',gltf=>{
+    new THREE.GLTFLoader().load('assets/models/bunny.glb?v=36',gltf=>{
       bunnyModel=gltf.scene;
       bunnyClips={};
       (gltf.animations||[]).forEach(c=>{
@@ -1221,6 +1221,10 @@ function fieldPosAwayFromPlayer(minDist){
   return clampToField(new THREE.Vector3(playerPos.x+dx*minDist,0,playerPos.z+dz*minDist),2);
 }
 function spawnAI(nearPlayer, forceSmall, ringMin, openingRole){
+  // v36 hard herd cap: every caller checked the tier count itself,
+  // so one missed check (burst respawns, NPC pops) could overfill
+  // the herd past its tier. The spawn itself now refuses.
+  if(ais.length>=FIELD_TIERS[fieldTier].ai) return null;
   const mesh=makeBunny(aiColors[Math.floor(Math.random()*aiColors.length)]);
   scene.add(mesh);
   let h;
@@ -1270,6 +1274,11 @@ function spawnOpeningHerd(){
   for(let i=roles.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); const t=roles[i]; roles[i]=roles[j]; roles[j]=t; }
   roles.forEach(r=>spawnAI(false,false,null,r));
 }
+// v35 TDZ FIX: LABEL_ASPECT must be initialized before the opening herd
+// spawns — spawnAI -> updateAILabel reads it, and the const used to sit
+// below this call, so v34 crashed at load ("Cannot access
+// 'LABEL_ASPECT' before initialization") before the game could start.
+const LABEL_ASPECT=72/384; // v33: tighter pill — glyphs are a bigger share of label height
 spawnOpeningHerd();
 // kick off the rigged-model load; bunnies swap from procedural to GLB clones
 // when it arrives (or stay procedural if it fails)
@@ -1279,21 +1288,29 @@ loadBunnyModel();
 // border = prey you can eat, red = threat), readable at distance instead
 // of guessing sizes from silhouettes. Redrawn only when the text or the
 // threat state actually changes (checked in the 4x/sec HUD tick).
-const LABEL_ASPECT=72/384; // v33: tighter pill — glyphs are a bigger share of label height
+// LABEL_ASPECT is declared above spawnOpeningHerd() (v35 TDZ fix).
 // v34 distance-scaled labels: near threats render larger/clearer, far
 // labels step down but never under a legible floor (26px pill height for
 // threats, 24px prey — ~15px/~14px glyphs). The width cap scales too:
 // at 568px the old fixed 24% cap silently clamped every label to the
 // same 25.6px height, so target-pixel sizing alone changed nothing.
-function labelSizePx(basePx,aspect,distRatio,threat){
+function labelSizePx(basePx,aspect,distRatio,threat,vw){
   const r=Math.max(0,Math.min(1,distRatio||0));
   const near=threat?1.22:1.14, far=threat?0.88:0.80;
   const scale=near+(far-near)*Math.pow(r,0.7);
-  const hPx=Math.max(threat?26:24,basePx*scale);
+  const floorPx=threat?26:24;
+  const hPx=Math.max(floorPx,basePx*scale);
   const portrait=aspect<1;
   const wNear=portrait?(threat?0.44:0.42):(threat?0.28:0.27);
   const wFar=portrait?(threat?0.36:0.33):(threat?0.24:0.21);
-  return {hPx:hPx,maxWFrac:wNear+(wFar-wNear)*Math.pow(r,0.7)};
+  let maxWFrac=wNear+(wFar-wNear)*Math.pow(r,0.7);
+  // v36: the width cap silently defeated the legible floor — a far
+  // threat pill rendered 21.6px tall at 320px wide (19.8px prey),
+  // 25.6px at 568x320. Raise the cap just enough that cap height
+  // (vw*frac*LABEL_ASPECT) meets the floor; the density cap, not
+  // tiny text, keeps giant-scale labels from blanketing the field.
+  if(vw>0) maxWFrac=Math.max(maxWFrac,Math.min(0.52,floorPx/(vw*LABEL_ASPECT)));
+  return {hPx:hPx,maxWFrac:maxWFrac};
 }
 // v34 HUD fade by overlap: fraction of the label box covered by the
 // worst HUD obstacle (0 = clear, 1 = fully under a plate).
@@ -1362,7 +1379,7 @@ function updateAILabel(ai){
   const labelRange=110+Math.min(140,scaleFor(playerHeight)*2);
   const _baseHpx=(typeof innerHeight!=='undefined'&&innerHeight<=500)?30
     :(typeof innerWidth!=='undefined'&&innerWidth<innerHeight)?34:32;
-  const _size=labelSizePx(_baseHpx,camera.aspect,labelDist/labelRange,isThreat(ai));
+  const _size=labelSizePx(_baseHpx,camera.aspect,labelDist/labelRange,isThreat(ai),typeof innerWidth!=='undefined'?innerWidth:0);
   const _labelH=Math.min(
     _visH*_size.hPx/Math.max(1,typeof innerHeight!=='undefined'?innerHeight:800),
     _visH*Math.max(0.3,camera.aspect)*_size.maxWFrac*LABEL_ASPECT);
@@ -1926,6 +1943,11 @@ function clearToastLane(){
   toastVisualQueue=[];
   clearTimeout(toastVisualTimer); toastVisualTimer=null;
   hideToastCopy(); toastShowing=null;
+  // v36: stale SR/voice announcements queued before death/reset
+  // used to speak into the game-over card / new run, and the
+  // dedupe state could swallow the new-run toast. Clear both.
+  if(toast._queue) toast._queue.length=0;
+  lastToastMsg=''; lastToastAt=0;
 }
 // v33 announce QUEUE, shared by toast() and announceOnly(): distinct
 // messages speak in order, spaced 900ms; an exact repeat inside 4s is
@@ -2216,6 +2238,8 @@ function endGame(reason){
   setOverlay('over'); // single overlay: replaces shop/start, never stacks
 }
 function resetGame(full){
+  disarmFullReset(); // v36: arming never survives any reset path
+  clearToastLane(); // v36: no stale toasts greet the new run
   startMusic(); // no-op if the loop is already running — music carries into the new run
   playerHeight=45; eaten=0; coinsEarned=0;
   if(full){
