@@ -464,7 +464,8 @@ window.addEventListener('unhandledrejection',function(e){var el=document.getElem
 let actx=null, sfxGain=null;
 const SFX_FILES={eatSip:'assets/audio/eat-sip.mp3?v=39',eatDrink:'assets/audio/eat-drink.mp3?v=39',coin:'assets/audio/coin.mp3?v=39',buy:'assets/audio/buy.mp3?v=39',pop:'assets/audio/pop.mp3?v=39',squeak:'assets/audio/squeak.mp3?v=39',spell:'assets/audio/spell.mp3?v=39',spellFire:'assets/audio/spell-fire.mp3?v=39',spellIce:'assets/audio/spell-ice.mp3?v=39',spellBolt:'assets/audio/spell-bolt.mp3?v=39',start:'assets/audio/start-chime.mp3?v=39',defeat:'assets/audio/defeat.mp3?v=39'}; // v25: SFX versioned like BGM/GLB — no stale cached sounds
 const sfxBuffers={}, sfxRaw={};
-Object.keys(SFX_FILES).forEach(k=>{ if(typeof fetch!=='function') return; fetch(SFX_FILES[k]) // v39: a synchronous fetch failure here killed the whole script before boot.then(r=>{ if(!r.ok) throw new Error('sfx '+r.status); return r.arrayBuffer(); }).then(b=>{ sfxRaw[k]=b; decodeSfx(k); }).catch(()=>{}); });
+// v39: guard fetch — a synchronous failure here killed the whole script before boot
+Object.keys(SFX_FILES).forEach(k=>{ if(typeof fetch!=='function') return; fetch(SFX_FILES[k]).then(r=>{ if(!r.ok) throw new Error('sfx '+r.status); return r.arrayBuffer(); }).then(b=>{ sfxRaw[k]=b; decodeSfx(k); }).catch(()=>{}); });
 function decodeSfx(k){ if(!actx||!sfxRaw[k]||sfxBuffers[k]) return; const raw=sfxRaw[k]; delete sfxRaw[k]; actx.decodeAudioData(raw).then(buf=>{ sfxBuffers[k]=buf; }).catch(()=>{}); }
 function audio(){ if(!actx){ try{ actx=new (window.AudioContext||window.webkitAudioContext)(); sfxGain=actx.createGain(); sfxGain.gain.value=0.9; sfxGain.connect(actx.destination); Object.keys(sfxRaw).forEach(decodeSfx); }catch(e){} } if(actx&&actx.state==='suspended') actx.resume(); return actx; }
 const sfxLast={};
@@ -533,7 +534,7 @@ function doSpeak(text){
   u.onend=u.onerror=function(){
     if(gen!==voiceSpeakingGen) return;
     voiceSpeakingGen=0;
-    if(voiceQueue.length&&voiceOn) speakPopUp(voiceQueue.shift(),true);
+    if(voiceQueue.length&&voiceOn) speakPopUp(voiceQueue.shift(),true,true);
   };
   try{ window.speechSynthesis.speak(u); }catch(e){}
 }
@@ -541,7 +542,7 @@ function cancelSpeech(){ // v39: cancel + invalidate the utterance's end handler
   voiceSpeakingGen=0; voicePriorityGen=0;
   if('speechSynthesis' in window){ try{ window.speechSynthesis.cancel(); }catch(e){} }
 }
-function speakPopUp(msg,force){
+function speakPopUp(msg,force,front){ // v39: front=drain re-queue keeps order
   if(!voiceOn || !('speechSynthesis' in window)) return;
   if(!force && !isImportantToast(msg)) return; // routine pickups stay silent
   const text=cleanForSpeech(msg); if(!text) return;
@@ -551,8 +552,11 @@ function speakPopUp(msg,force){
     // v39: queue (cap 2, oldest dropped only when full, exact
     // duplicate of a pending line dropped) instead of latest-only.
     if(!voiceQueue.includes(text)){
-      voiceQueue.push(text);
-      while(voiceQueue.length>VOICE_PENDING_CAP) voiceQueue.shift();
+      // v39: a drained line whose min-gap has not elapsed goes back
+      // to the FRONT — pushing it behind newer lines spoke them
+      // out of order (Blast before the earlier Bought).
+      if(front){ voiceQueue.unshift(text); while(voiceQueue.length>VOICE_PENDING_CAP) voiceQueue.pop(); }
+      else { voiceQueue.push(text); while(voiceQueue.length>VOICE_PENDING_CAP) voiceQueue.shift(); }
     }
     // v38: always arm the watchdog. It used to arm only when NOT
     // speaking, so a pending line relied entirely on the current
@@ -565,7 +569,7 @@ function speakPopUp(msg,force){
         const s2=window.speechSynthesis;
         if(s2.paused){ try{ s2.resume(); }catch(e){} }
         if(!s2.speaking && !s2.pending){
-          speakPopUp(voiceQueue.shift(),true);
+          speakPopUp(voiceQueue.shift(),true,true);
         } else if(performance.now()-voiceLastAt>15000){
           // stuck utterance: cancel it and speak the pending line
           cancelSpeech();
