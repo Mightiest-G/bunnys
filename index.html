@@ -464,7 +464,7 @@ window.addEventListener('unhandledrejection',function(e){var el=document.getElem
 let actx=null, sfxGain=null;
 const SFX_FILES={eatSip:'assets/audio/eat-sip.mp3?v=39',eatDrink:'assets/audio/eat-drink.mp3?v=39',coin:'assets/audio/coin.mp3?v=39',buy:'assets/audio/buy.mp3?v=39',pop:'assets/audio/pop.mp3?v=39',squeak:'assets/audio/squeak.mp3?v=39',spell:'assets/audio/spell.mp3?v=39',spellFire:'assets/audio/spell-fire.mp3?v=39',spellIce:'assets/audio/spell-ice.mp3?v=39',spellBolt:'assets/audio/spell-bolt.mp3?v=39',start:'assets/audio/start-chime.mp3?v=39',defeat:'assets/audio/defeat.mp3?v=39'}; // v25: SFX versioned like BGM/GLB — no stale cached sounds
 const sfxBuffers={}, sfxRaw={};
-Object.keys(SFX_FILES).forEach(k=>{ fetch(SFX_FILES[k]).then(r=>{ if(!r.ok) throw new Error('sfx '+r.status); return r.arrayBuffer(); }).then(b=>{ sfxRaw[k]=b; decodeSfx(k); }).catch(()=>{}); });
+Object.keys(SFX_FILES).forEach(k=>{ if(typeof fetch!=='function') return; fetch(SFX_FILES[k]) // v39: a synchronous fetch failure here killed the whole script before boot.then(r=>{ if(!r.ok) throw new Error('sfx '+r.status); return r.arrayBuffer(); }).then(b=>{ sfxRaw[k]=b; decodeSfx(k); }).catch(()=>{}); });
 function decodeSfx(k){ if(!actx||!sfxRaw[k]||sfxBuffers[k]) return; const raw=sfxRaw[k]; delete sfxRaw[k]; actx.decodeAudioData(raw).then(buf=>{ sfxBuffers[k]=buf; }).catch(()=>{}); }
 function audio(){ if(!actx){ try{ actx=new (window.AudioContext||window.webkitAudioContext)(); sfxGain=actx.createGain(); sfxGain.gain.value=0.9; sfxGain.connect(actx.destination); Object.keys(sfxRaw).forEach(decodeSfx); }catch(e){} } if(actx&&actx.state==='suspended') actx.resume(); return actx; }
 const sfxLast={};
