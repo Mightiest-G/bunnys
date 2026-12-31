@@ -6,7 +6,7 @@
 <meta name="color-scheme" content="light"/>
 <link rel="icon" href="data:,">
 <title>Bunnys — Grow Tallest</title>
-<script src="assets/three.min.js?v=33"></script>
+<script src="assets/three.min.js?v=34"></script>
 <style>
   *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
   html,body{margin:0;height:100%;overflow:hidden;background:#87c5e8;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;user-select:none}
@@ -105,7 +105,13 @@
   .shopItem button.cantAfford{background:#f1eee0;color:#6b6650;border:2px dashed #b8b090;cursor:pointer}
   .shopItem button.cantAfford:active{background:#e7e2cc}
   .shopItem button.owned{background:#2ea44f}
-  #toast{grid-area:toast;justify-self:center;background:#111;color:#fff;padding:10px 16px;border-radius:999px;font-weight:700;font-size:13px;opacity:0;transition:opacity .25s;pointer-events:none;max-width:min(92vw,640px);text-align:center;overflow-wrap:anywhere}
+  /* v34 toast lane: a dedicated band that never fights the HUD plates,
+     camera buttons or name labels. Portrait: its own grid row under the
+     plates (labels treat the lane as an obstacle and fade/stagger clear
+     of it). Short landscape: a fixed lane between the HUD row and the
+     camera-button row, height-capped so even a long wrapped toast stops
+     above the camera lane. */
+  #toast{grid-area:toast;justify-self:center;background:#111;color:#fff;padding:10px 16px;border-radius:999px;font-weight:700;font-size:13px;line-height:1.3;opacity:0;transition:opacity .25s;pointer-events:none;max-width:min(92vw,640px);text-align:center;overflow-wrap:anywhere}
   /* camera controls */
   #camControls{position:fixed;right:12px;bottom:calc(168px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)));z-index:6;display:flex;flex-direction:column;gap:8px}
   .camBtn{pointer-events:auto;width:46px;height:46px;border-radius:50%;border:1px solid rgba(255,255,255,.35);background:rgba(12,30,18,.72);backdrop-filter:blur(8px);color:#fff;font-size:22px;font-weight:800;line-height:1;cursor:pointer;display:grid;place-items:center;box-shadow:0 4px 10px rgba(0,0,0,.25);touch-action:none}
@@ -173,6 +179,11 @@
     #overOverlay .card{padding:12px 16px}
     #overOverlay h1{font-size:26px}
     #overIcon{font-size:30px !important}
+    /* v34: keep armed status + CANCEL RESET on-screen at 568x320 —
+       the Hop Again explainer steps aside on short screens */
+    #againNote{display:none}
+    #resetStatus{font-size:12px !important;margin-top:6px !important}
+    #fullResetBtn,#cancelResetBtn{padding:10px 14px}
   }
   @media(max-height:500px){
     #topLeft .height{font-size:18px}
@@ -199,7 +210,11 @@
     #hudButtons{flex-direction:row;align-items:flex-start;gap:6px}
     #musicBtn,#voiceBtn,#boardBtn{font-size:11px;padding:6px 9px;white-space:nowrap}
     #leaderboard ol{grid-template-columns:repeat(4,1fr)}
-    #toast{position:fixed;left:50%;transform:translateX(-50%);top:88px;z-index:6}
+    #toast{position:fixed;left:50%;transform:translateX(-50%);top:88px;z-index:6;max-width:min(92vw,520px);max-height:96px;overflow:hidden;padding:8px 14px;font-size:12.5px;border-radius:18px}
+    /* board open adds a plate row under the HUD: the toast lane drops
+       below it and caps at two lines so it still stops above the
+       camera-button row (full text still reaches SR/voice) */
+    #topHud.boardOpen #toast{top:126px;max-height:44px}
     #camControls{flex-direction:row;left:8px;right:auto;bottom:calc(100px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)));gap:6px}
     #startOverlay .how{grid-template-columns:1fr 1fr}
     #startOverlay h1{font-size:22px}
@@ -237,6 +252,7 @@
     #hudButtons{flex-direction:row;gap:5px}
     #musicBtn,#voiceBtn,#boardBtn{min-height:44px;padding:6px 8px;font-size:10.5px}
     #toast{top:72px}
+    #topHud.boardOpen #toast{top:126px;max-height:44px}
     #leaderboard{padding:5px 8px}
   }
   /* v27 start card on small/short screens: rules region is a real
@@ -376,7 +392,7 @@
         </ul>
       </div>
     </div>
-    <p style="font-size:13px">💡 Fair opening: nearby bunnys are smaller than you; only 3 of the 16 opening bunnys are a little bigger, and they start far away — no giants. Past 250 / 750 / 2,000 / 5,000 / 25,000 / 100,000 ft the field grows and gets meaner (then it tops out). A rival's purple orb slows you briefly and shrinks you about 2%, but chasers slow right down for 2 seconds after a hit — slower than even your slowed hop — so you can genuinely outrun them and escape. Dodge it anyway! Fleeing prey sprint at 3.7 — slower than your 4.2 hop, and the joystick's rim is full speed — and tire out, so a straight chase catches them. Your height, coins, upgrades, spells and leaderboard legends save on this device and restore when you come back; FULL RESET (after being popped) clears the save. (v33)</p>
+    <p style="font-size:13px">💡 Fair opening: nearby bunnys are smaller than you; only 3 of the 16 opening bunnys are a little bigger, and they start far away — no giants. Past 250 / 750 / 2,000 / 5,000 / 25,000 / 100,000 ft the field grows and gets meaner (then it tops out). A rival's purple orb slows you briefly and shrinks you about 2%, but chasers slow right down for 2 seconds after a hit — slower than even your slowed hop — so you can genuinely outrun them and escape. Dodge it anyway! Fleeing prey sprint at 3.7 — slower than your 4.2 hop, and the joystick's rim is full speed — and tire out, so a straight chase catches them. Your height, coins, upgrades, spells and leaderboard legends save on this device and restore when you come back; FULL RESET (after being popped) clears the save. (v34)</p>
     </div>
     <div class="startFooter">
       <p id="scrollHint" hidden>↓ Scroll the card for the rest of the rules ↓</p>
@@ -422,8 +438,13 @@
       <div style="background:#ffeef5;padding:14px 18px;border-radius:14px"><small>BUNNYS EATEN</small><div id="finalEaten" style="font-size:26px;font-weight:900">0</div></div>
     </div>
     <button id="againBtn" class="btn bigStart">🐰 HOP AGAIN — keep coins &amp; upgrades</button>
-    <p style="font-size:13px;margin:10px 0 0">Hop Again resets only your height (back to 45 ft). Your coins (at least 25), Speed/Strength levels, hats, capes and spells all carry into the next run.</p>
+    <p id="againNote" style="font-size:13px;margin:10px 0 0">Hop Again resets only your height (back to 45 ft). Your coins (at least 25), Speed/Strength levels, hats, capes and spells all carry into the next run.</p>
     <button id="fullResetBtn" class="btn" style="width:100%;margin-top:12px;background:#fff;color:#8a2b2b;border:2px solid #d9a3a3">↺ FULL RESET — clear coins, upgrades &amp; spells</button>
+    <!-- v34: armed state is visible IN the card (the HUD toast sits behind
+         this overlay), with an explicit cancel path. Visual copy only —
+         the live region + voice carry the same words to SR users. -->
+    <p id="resetStatus" aria-hidden="true" style="font-size:13px;font-weight:700;color:#8a2b2b;min-height:1.3em;margin:10px 0 0"></p>
+    <button id="cancelResetBtn" class="btn" style="display:none;width:100%;margin-top:8px;background:#eef7e6;color:#17220f;border:2px solid #2ea44f">✕ CANCEL RESET — keep coins, upgrades &amp; spells</button>
   </div>
 </div>
 
@@ -441,7 +462,7 @@ window.addEventListener('unhandledrejection',function(e){var el=document.getElem
 // "Ice Spell Freeze", "Lightning Strike", "Level Up Chime", "Defeat Stinger".
 // BGM: Rich Integrity Music "Grasslands" instrumental, 72s gentle loop.
 let actx=null, sfxGain=null;
-const SFX_FILES={eatSip:'assets/audio/eat-sip.mp3?v=33',eatDrink:'assets/audio/eat-drink.mp3?v=33',coin:'assets/audio/coin.mp3?v=33',buy:'assets/audio/buy.mp3?v=33',pop:'assets/audio/pop.mp3?v=33',squeak:'assets/audio/squeak.mp3?v=33',spell:'assets/audio/spell.mp3?v=33',spellFire:'assets/audio/spell-fire.mp3?v=33',spellIce:'assets/audio/spell-ice.mp3?v=33',spellBolt:'assets/audio/spell-bolt.mp3?v=33',start:'assets/audio/start-chime.mp3?v=33',defeat:'assets/audio/defeat.mp3?v=33'}; // v25: SFX versioned like BGM/GLB — no stale cached sounds
+const SFX_FILES={eatSip:'assets/audio/eat-sip.mp3?v=34',eatDrink:'assets/audio/eat-drink.mp3?v=34',coin:'assets/audio/coin.mp3?v=34',buy:'assets/audio/buy.mp3?v=34',pop:'assets/audio/pop.mp3?v=34',squeak:'assets/audio/squeak.mp3?v=34',spell:'assets/audio/spell.mp3?v=34',spellFire:'assets/audio/spell-fire.mp3?v=34',spellIce:'assets/audio/spell-ice.mp3?v=34',spellBolt:'assets/audio/spell-bolt.mp3?v=34',start:'assets/audio/start-chime.mp3?v=34',defeat:'assets/audio/defeat.mp3?v=34'}; // v25: SFX versioned like BGM/GLB — no stale cached sounds
 const sfxBuffers={}, sfxRaw={};
 Object.keys(SFX_FILES).forEach(k=>{ fetch(SFX_FILES[k]).then(r=>{ if(!r.ok) throw new Error('sfx '+r.status); return r.arrayBuffer(); }).then(b=>{ sfxRaw[k]=b; decodeSfx(k); }).catch(()=>{}); });
 function decodeSfx(k){ if(!actx||!sfxRaw[k]||sfxBuffers[k]) return; const raw=sfxRaw[k]; delete sfxRaw[k]; actx.decodeAudioData(raw).then(buf=>{ sfxBuffers[k]=buf; }).catch(()=>{}); }
@@ -461,7 +482,7 @@ function sDefeat(){ playSfx('pop',0.9); playSfx('defeat',0.85); }
 // Starts on START HOPPING; the HUD 🎵 button toggles it with a short fade,
 // pausing the track so toggling back on resumes where it left off.
 let musicOn=true, musicStarted=false, musicStep=0;
-const bgm=new Audio('assets/audio/bgm-grasslands.mp3?v=33');
+const bgm=new Audio('assets/audio/bgm-grasslands.mp3?v=34');
 bgm.loop=true; bgm.preload='auto'; bgm.volume=0;
 let bgmFade=null;
 function fadeBgm(target){ clearInterval(bgmFade); bgmFade=setInterval(()=>{ const d=target-bgm.volume; if(Math.abs(d)<0.02){ bgm.volume=target; clearInterval(bgmFade); if(target===0) bgm.pause(); } else bgm.volume+=d*0.25; },50); }
@@ -744,7 +765,7 @@ function attachRiggedBunny(g){
 }
 function loadBunnyModel(){
   try{
-    new THREE.GLTFLoader().load('assets/models/bunny.glb?v=33',gltf=>{
+    new THREE.GLTFLoader().load('assets/models/bunny.glb?v=34',gltf=>{
       bunnyModel=gltf.scene;
       bunnyClips={};
       (gltf.animations||[]).forEach(c=>{
@@ -1040,8 +1061,13 @@ function setOverlay(state){
     const cv=renderer&&renderer.domElement; if(cv) cv.focus({preventScroll:true});
     else if(document.activeElement&&document.activeElement.blur) document.activeElement.blur();
   }
-  if(state==='shop'){ const t=document.getElementById('toast'); if(t) t.style.opacity=0;
-    const f=document.getElementById('shopFeedback'); if(f) f.textContent=''; }
+  // v34 toast lane routing across overlays: entering the shop finishes
+  // the field toast so queued messages land on the shop feedback line;
+  // leaving finishes the shop copy so 'Back to the field' is prompt;
+  // game over clears stale field toasts entirely.
+  if(state==='shop'||prev==='shop') finishToastEarly();
+  if(state==='over') clearToastLane();
+  if(state==='none') pumpToastLane();
   if(prev==='shop'&&state==='none') toast('Back to the field — game resumed!');
   if(state==='start') requestAnimationFrame(updateScrollHint);
   updateHUD();
@@ -1254,6 +1280,40 @@ loadBunnyModel();
 // of guessing sizes from silhouettes. Redrawn only when the text or the
 // threat state actually changes (checked in the 4x/sec HUD tick).
 const LABEL_ASPECT=72/384; // v33: tighter pill — glyphs are a bigger share of label height
+// v34 distance-scaled labels: near threats render larger/clearer, far
+// labels step down but never under a legible floor (26px pill height for
+// threats, 24px prey — ~15px/~14px glyphs). The width cap scales too:
+// at 568px the old fixed 24% cap silently clamped every label to the
+// same 25.6px height, so target-pixel sizing alone changed nothing.
+function labelSizePx(basePx,aspect,distRatio,threat){
+  const r=Math.max(0,Math.min(1,distRatio||0));
+  const near=threat?1.22:1.14, far=threat?0.88:0.80;
+  const scale=near+(far-near)*Math.pow(r,0.7);
+  const hPx=Math.max(threat?26:24,basePx*scale);
+  const portrait=aspect<1;
+  const wNear=portrait?(threat?0.44:0.42):(threat?0.28:0.27);
+  const wFar=portrait?(threat?0.36:0.33):(threat?0.24:0.21);
+  return {hPx:hPx,maxWFrac:wNear+(wFar-wNear)*Math.pow(r,0.7)};
+}
+// v34 HUD fade by overlap: fraction of the label box covered by the
+// worst HUD obstacle (0 = clear, 1 = fully under a plate).
+function hudOverlapFrac(x,y,w,h,obstacles){
+  if(!(w>0&&h>0)) return 0;
+  let worst=0;
+  for(const o of obstacles||[]){
+    const ox=Math.min(x+w/2,o.x1)-Math.max(x-w/2,o.x0);
+    const oy=Math.min(y+h/2,o.y1)-Math.max(y-h/2,o.y0);
+    if(ox>0&&oy>0) worst=Math.max(worst,(ox*oy)/(w*h));
+  }
+  return Math.max(0,Math.min(1,worst));
+}
+// v34: placed labels are HUD-clear by construction (overlap ~0, full
+// base opacity); an unplaced threat keeps only a faint hint, faded
+// further the more of it sits under HUD/buttons/toast lane.
+function labelOpacity(base,placed,threat,overlap){
+  const start=placed?base:(threat?0.38:0);
+  return start*(1-0.85*Math.max(0,Math.min(1,overlap||0)));
+}
 function makeAILabel(name){
   // v32: 384x96 texture (was 256x64) — labels render up to ~1/3 of the
   // screen wide now and the old texture upscaled into blur.
@@ -1296,22 +1356,28 @@ function updateAILabel(ai){
   // v32's 6%-of-height label was 19px tall at 568x320 (text ~8px,
   // illegible at 5,000/100,000 ft). Now ~30px tall in short landscape,
   // ~34px portrait, width-capped so a tag never blankets the field.
-  const _targetHpx=(typeof innerHeight!=='undefined'&&innerHeight<=500)?30
+  // v34: distance-scaled around that base (labelSizePx) — near threats
+  // bigger/clearer, far labels smaller down to a legible floor.
+  const labelDist=ai.pos.distanceTo(playerPos);
+  const labelRange=110+Math.min(140,scaleFor(playerHeight)*2);
+  const _baseHpx=(typeof innerHeight!=='undefined'&&innerHeight<=500)?30
     :(typeof innerWidth!=='undefined'&&innerWidth<innerHeight)?34:32;
-  const _maxWFrac=camera.aspect<1?0.36:0.24;
+  const _size=labelSizePx(_baseHpx,camera.aspect,labelDist/labelRange,isThreat(ai));
   const _labelH=Math.min(
-    _visH*_targetHpx/Math.max(1,typeof innerHeight!=='undefined'?innerHeight:800),
-    _visH*Math.max(0.3,camera.aspect)*_maxWFrac*LABEL_ASPECT);
+    _visH*_size.hPx/Math.max(1,typeof innerHeight!=='undefined'?innerHeight:800),
+    _visH*Math.max(0.3,camera.aspect)*_size.maxWFrac*LABEL_ASPECT);
   const labelW=Math.max(1.2,_labelH/LABEL_ASPECT);
   sp.scale.set(labelW/aiScale,labelW*LABEL_ASPECT/aiScale,1); // position.y owned by declutterLabels (stagger smoothing)
   sp.userData.labelW=labelW; sp.userData.aiScale=aiScale; sp.userData.camDist=camDistLabel;
-  const labelDist=ai.pos.distanceTo(playerPos);
-  const labelRange=110+Math.min(140,scaleFor(playerHeight)*2);
   // hysteresis: a bunny hovering at the range edge must not flicker
   sp.visible=labelDist<(sp.visible?labelRange*1.06:labelRange*0.94);
   // v33: far threats stay readable (0.45 opacity made a distant giant's
-  // red tag vanish); only far prey fades.
-  sp.userData.baseOpacity=labelDist>labelRange*0.75?(isThreat(ai)?0.9:0.45):1;
+  // red tag vanish); only far prey fades. v34: graded, not a step —
+  // prey eases 1 -> 0.45 across the outer half of the range, threats
+  // hold 1 -> 0.92.
+  const _dr=Math.max(0,Math.min(1,labelDist/labelRange));
+  sp.userData.baseOpacity=isThreat(ai)?1-0.08*Math.max(0,(_dr-0.75)/0.25)
+    :1-0.55*Math.max(0,Math.min(1,(_dr-0.5)/0.5));
   if(!sp.visible) return;
   const threat=isThreat(ai);
   const text=ai.name+'  '+fmt(ai.height)+' ft';
@@ -1418,7 +1484,12 @@ function declutterLabels(){
   const MAX_LABELS=(typeof innerHeight!=='undefined'&&innerHeight<=500)?10:12;
   let keptN=0, shownN=0;
   for(const it of items){
-    if(shownN>=MAX_LABELS && !it.threat){
+    // v34 HARD cap: v33 let threats bypass it entirely, so a giant-scale
+    // herd could show 20+ red tags. Sorting is threats-first/nearest, so
+    // the cap now keeps the most relevant labels and fades the rest —
+    // prey only ever fills slots threats did not need. Behind/offscreen
+    // labels were already excluded above and never consume a slot.
+    if(shownN>=MAX_LABELS){
       if(it.sp.material) it.sp.material.opacity+=(0-it.sp.material.opacity)*0.3;
       continue;
     }
@@ -1440,8 +1511,13 @@ function declutterLabels(){
         k.x=clampX; k.y=y; k.w=it.w; k.h=it.h; keptN++;
         placed=true; level=lv; placedY=y; break; }
     }
-    if(placed) shownN++;
+    // count placed labels, plus faint unplaced threats that will still
+    // show a hint; invisible unplaced prey consumes no slot, so a later
+    // label that CAN place still gets one (placed-only counting, v33).
     const sp=it.sp;
+    const _overlap=hudOverlapFrac(clampX,placed?placedY:it.y,it.w,it.h,_hudObstacles);
+    const _base0=sp.userData.baseOpacity!=null?sp.userData.baseOpacity:1;
+    if(placed||labelOpacity(_base0,false,it.threat,_overlap)>0.03) shownN++;
     // Smooth stagger + opacity toward their targets: sort order flips
     // between near-equal labels used to snap levels/alpha every frame.
     const targetY=2.8+level*(it.labelW*LABEL_ASPECT/it.aiScale)*1.08;
@@ -1459,11 +1535,13 @@ function declutterLabels(){
     }
     if(sp.center){ sp.center.x+=(cx-sp.center.x)*0.35; sp.center.y+=(cy-sp.center.y)*0.35; }
     if(sp.material){
-      const base=sp.userData.baseOpacity!=null?sp.userData.baseOpacity:(Math.sqrt(it.d2)>labelRange*0.75?(it.threat?0.9:0.45):1);
+      const base=_base0;
       // Unplaced (every stagger slot collides with a label or HUD):
-      // threats keep a faint hint, prey fades out. Placed labels are
-      // already HUD-clear by construction — no peeking text.
-      const target=placed?base:(it.threat?0.35:0);
+      // threats keep a faint hint, prey fades out — both faded by how
+      // much of the box sits under HUD/buttons/toast lane (v34), so no
+      // half-clipped text peeks out from under a plate. Placed labels
+      // are HUD-clear by construction (overlap ~0, full opacity).
+      const target=labelOpacity(base,placed,it.threat,_overlap);
       sp.material.opacity+=(target-sp.material.opacity)*0.3;
       if(Math.abs(target-sp.material.opacity)<0.01) sp.material.opacity=target;
     }
@@ -1772,48 +1850,87 @@ function updateHUD(){
   document.getElementById('shopCoins').textContent=fmt(coins);
   scheduleSave();
 }
-let toastTimer=null, lastToastMsg='', lastToastAt=0;
+let lastToastMsg='', lastToastAt=0;
 // exactly one toast / live-region node, even if markup ever duplicates them
 document.querySelectorAll('#toast').forEach((el,i)=>{ if(i>0) el.remove(); });
 document.querySelectorAll('#srLive').forEach((el,i)=>{ if(i>0) el.remove(); });
-function toast(msg){ const t=document.getElementById('toast');
-  const nowT=performance.now();
-  const inShop=overlayState==='shop';
-  // v33: long toasts (wrapped 3 lines at 320px) vanished in 1.6s —
-  // duration scales with length, capped so it never lingers.
-  const showMs=Math.min(3600,1600+Math.max(0,msg.length-40)*25);
-  // v26: exactly ONE visible copy. In the shop the feedback line inside
-  // the card is the copy and the HUD toast stays hidden (it used to show
-  // through the translucent overlay as a second copy); outside the shop
-  // the HUD toast is the copy and stale shop feedback is cleared.
-  function showOnce(){
-    // v31: exactly ONE copy of the text exists in the DOM at any time —
-    // the hidden copy is emptied, not just faded (duplicate toast text in
-    // shopFeedback + #toast was read twice / flagged as duplicated DOM).
-    const f=document.getElementById('shopFeedback');
-    if(inShop){ t.style.opacity=0; t.textContent=''; clearTimeout(toastTimer);
-      if(f){ f.textContent=msg;
-        // v33: shop feedback expires like the toast (stale "Bought…"
-        // used to greet the next shop visit).
-        clearTimeout(toast._shopTimer);
-        toast._shopTimer=setTimeout(()=>{ if(f.textContent===msg) f.textContent=''; },showMs);
-      } }
-    else { if(f&&f.textContent) f.textContent='';
-      t.textContent=msg;
-      t.style.opacity=1; clearTimeout(toastTimer);
-      toastTimer=setTimeout(()=>{ t.style.opacity=0; t.textContent=''; },showMs); }
+// v34 toast lane queue. v33 queued only the SR/voice announce — the
+// VISIBLE toast was overwritten instantly, so two near-simultaneous
+// messages flashed the first away unread. Now the lane shows one
+// message at a time for its full length-scaled duration:
+//  - exact repeat of the showing toast extends it, never duplicates;
+//  - exact repeat already queued is dropped (dedupe);
+//  - routine status toasts (pickups) replace a pending routine toast —
+//    latest status wins instead of a stale backlog;
+//  - important toasts queue in order and preempt a routine toast that
+//    has had at least 800ms on screen;
+//  - pending cap 3, oldest routine dropped first.
+function toastDuration(msg){ // v33 length scaling, slightly more generous
+  return Math.min(4200,1700+Math.max(0,String(msg).length-40)*28);
+}
+function toastQueuePush(queue,msg,important){
+  if(queue.some(q=>q.msg===msg)) return queue; // dedupe pending
+  let q=queue.slice();
+  if(!important) q=q.filter(x=>x.important); // routine replaces pending routine
+  q.push({msg:msg,important:!!important});
+  while(q.length>3){
+    const ri=q.findIndex(x=>!x.important);
+    q.splice(ri>=0?ri:0,1); // drop oldest routine before any important
   }
-  if(msg===lastToastMsg && nowT-lastToastAt<2500){ // v30: widened duplicate window
-    lastToastAt=nowT; showOnce(); return;
+  return q;
+}
+let toastShowing=null, toastShownAt=0, toastVisualTimer=null, toastVisualQueue=[];
+function hideToastCopy(){
+  const t=document.getElementById('toast');
+  if(t){ t.style.opacity=0; t.textContent=''; }
+  const f=document.getElementById('shopFeedback');
+  if(f&&toastShowing&&f.textContent===toastShowing.msg) f.textContent='';
+}
+function pumpToastLane(){
+  if(toastShowing||!toastVisualQueue.length) return;
+  // start/game-over cards have no toast copy surface — hold the lane
+  // rather than burning a message behind the overlay (shop routes to
+  // its feedback line instead, below).
+  if(overlayState==='start'||overlayState==='over') return;
+  const next=toastVisualQueue.shift();
+  toastShowing=next; toastShownAt=performance.now();
+  // v26/v31: exactly ONE visible copy in the DOM. In the shop the
+  // feedback line inside the card is the copy (the HUD toast used to
+  // show through the translucent overlay as a second copy); outside
+  // the shop the lane is the copy and stale shop feedback is cleared.
+  // Routing is decided at DISPLAY time, so a toast queued in the shop
+  // still lands in the right place if the shop closes first.
+  const t=document.getElementById('toast'), f=document.getElementById('shopFeedback');
+  if(overlayState==='shop'){
+    if(t){ t.style.opacity=0; t.textContent=''; }
+    if(f) f.textContent=next.msg; // v33: expires via the lane timer below
+  } else {
+    if(f&&f.textContent) f.textContent='';
+    if(t){ t.textContent=next.msg; t.style.opacity=1; }
   }
-  lastToastMsg=msg; lastToastAt=nowT;
-  showOnce();
-  // v33: announce QUEUE. The v30 150ms coalesce dropped the first of
-  // two near-simultaneous toasts, and toasts ~200ms apart overwrote
-  // the live region before the screen reader started the first.
-  // Distinct messages now speak in order, spaced 900ms; an exact
-  // repeat inside 4s is neither re-announced nor re-spoken (voice
-  // used to repeat while SR correctly stayed silent).
+  clearTimeout(toastVisualTimer);
+  toastVisualTimer=setTimeout(finishToastLane,toastDuration(next.msg));
+}
+function finishToastLane(){
+  clearTimeout(toastVisualTimer); toastVisualTimer=null;
+  hideToastCopy(); toastShowing=null;
+  pumpToastLane();
+}
+// Overlay changed under a showing toast (shop opened/closed): finish it
+// now so the next message routes to the new surface instead of sitting
+// behind the overlay or greeting the next shop visit stale.
+function finishToastEarly(){ if(toastShowing) finishToastLane(); }
+// Death supersedes queued field toasts: clear the lane so a stale
+// pre-death message does not greet the next run.
+function clearToastLane(){
+  toastVisualQueue=[];
+  clearTimeout(toastVisualTimer); toastVisualTimer=null;
+  hideToastCopy(); toastShowing=null;
+}
+// v33 announce QUEUE, shared by toast() and announceOnly(): distinct
+// messages speak in order, spaced 900ms; an exact repeat inside 4s is
+// neither re-announced nor re-spoken.
+function enqueueAnnounce(msg){
   toast._queue=toast._queue||[];
   if(toast._queue[toast._queue.length-1]!==msg) toast._queue.push(msg);
   if(toast._queue.length>4) toast._queue.splice(0,toast._queue.length-4);
@@ -1832,7 +1949,29 @@ function toast(msg){ const t=document.getElementById('toast');
   };
   toast._announceTimer=setTimeout(pump,60);
 }
-
+// Live-region + voice only, no visible lane copy — for messages whose
+// visible copy already lives somewhere else (the reset status line in
+// the game-over card), keeping exactly one visible copy in the DOM.
+function announceOnly(msg){ enqueueAnnounce(msg); }
+function toast(msg){
+  const nowT=performance.now();
+  const important=isImportantToast(msg);
+  if(toastShowing&&toastShowing.msg===msg){
+    // dedupe: refresh the showing toast's full duration, no re-announce
+    lastToastAt=nowT;
+    clearTimeout(toastVisualTimer);
+    toastVisualTimer=setTimeout(finishToastLane,toastDuration(msg));
+    return;
+  }
+  const wasQueued=toastVisualQueue.some(q=>q.msg===msg);
+  toastVisualQueue=toastQueuePush(toastVisualQueue,msg,important);
+  if(important&&toastShowing&&!toastShowing.important&&nowT-toastShownAt>=800){
+    finishToastLane(); // important preempts a routine toast past 800ms
+  } else pumpToastLane();
+  if(msg===lastToastMsg && nowT-lastToastAt<2500){ lastToastAt=nowT; return; }
+  lastToastMsg=msg; lastToastAt=nowT;
+  if(!wasQueued) enqueueAnnounce(msg);
+}
 // SHOP RENDER
 function renderShop(){
   const grid=document.getElementById('shopGrid');
@@ -1932,6 +2071,7 @@ window.addEventListener('keydown',e=>{
   // keys are NOT recorded (they would lurch the bunny when the shop closes).
   if(overlayState!=='none'){
     if(e.key==='Escape' && overlayState==='shop') setOverlay('none');
+    if(e.key==='Escape' && overlayState==='over') cancelFullReset(); // v34 clear cancel path
     // v30 dialog focus trap: Tab escaped the shop to canvas/HUD behind it.
     if(e.key==='Tab'){
       const ov=document.getElementById(overlayState==='shop'?'shopOverlay':overlayState==='over'?'overOverlay':'startOverlay');
@@ -1995,45 +2135,78 @@ document.getElementById('zoomIn').onclick=()=>{ if(overlayState!=='none') return
 document.getElementById('zoomOut').onclick=()=>{ if(overlayState!=='none') return; camZoom+=0.18; clampZoom(); };
 document.getElementById('againBtn').onclick=()=>{ disarmFullReset(); resetGame(false); }; // v30: arming does not survive
 // Full reset is destructive (coins/upgrades/spells gone), so it takes two
-// taps: the first arms it and says so, the second within 10s confirms
-// (a generous window — screen-reader users need time to hear and re-tap).
+// taps: the first arms it and says so, the second confirms.
 // v33: arm-only, no bypass — holding Enter used to auto-repeat click
-// events and confirm itself after 700ms, and fast repeat taps kept
-// re-arming/extending the window. Confirming now requires a real
-// release (pointerup/keyup) between the arming tap and the confirm
-// tap, taps inside 700ms neither confirm nor extend the window, and
-// arming is announced to the live region + voice.
+// events and confirm itself, and fast repeat taps kept extending the
+// window. Confirming requires a real release (pointerup/keyup) between
+// taps, or a deliberate-gap synthetic click (SR double-tap fires no
+// pointerup; held-Enter repeats arrive every ~40ms and never qualify).
+// v34 forgiving window: 10s punished slow screen-reader users (hear the
+// announcement, find the button again, double-tap). Now 30s, arming is
+// announced live-region + voice AND shown in the card (the HUD toast
+// sits behind this overlay), and the cancel path is explicit: CANCEL
+// RESET button, Escape, or HOP AGAIN — each announced. Expiry also
+// announces instead of silently reverting, and a tap after expiry just
+// re-arms, so nobody is ever punished for being slow.
+const RESET_WINDOW_MS=30000, RESET_MIN_GAP_MS=700;
+function resetTapDecision(sinceArm,clickGap,ready,detail){
+  if(!(sinceArm<RESET_WINDOW_MS)) return 'arm'; // not armed, or expired: (re-)arm
+  if(sinceArm<RESET_MIN_GAP_MS) return 'ignore'; // accidental/fast: never confirm, never extend
+  const deliberate=ready||(detail===0&&clickGap>=RESET_MIN_GAP_MS);
+  return deliberate?'confirm':'ignore';
+}
 let fullResetArmedAt=-1e9; // v30: was 0 — first tap in first 10s confirmed instantly (bypass)
 let fullResetReady=false, fullResetTimer=null, fullResetLastClickAt=0;
-function disarmFullReset(){
+function setResetStatus(text){
+  const st=document.getElementById('resetStatus');
+  if(st) st.textContent=text||'';
+  const c=document.getElementById('cancelResetBtn');
+  if(c) c.style.display=fullResetArmedAt>0?'block':'none';
+}
+function disarmFullReset(reason){
+  const wasArmed=fullResetArmedAt>0;
   fullResetArmedAt=-1e9; fullResetReady=false;
   clearTimeout(fullResetTimer);
   const b=document.getElementById('fullResetBtn');
   if(b) b.textContent='↺ FULL RESET — clear coins, upgrades & spells';
+  if(wasArmed&&reason==='cancel'){
+    setResetStatus('Full reset cancelled — your save is kept.');
+    announceOnly('Full reset cancelled — your save is kept.');
+  } else if(wasArmed&&reason==='expire'){
+    setResetStatus('Full reset cancelled — time ran out, your save is kept. Tap FULL RESET to arm it again.');
+    announceOnly('Full reset cancelled — time ran out, your save is kept. Tap FULL RESET to arm it again.');
+  } else setResetStatus('');
 }
-window.addEventListener('pointerup',()=>{ if(fullResetArmedAt>0) fullResetReady=true; },true);
-window.addEventListener('keyup',e=>{ if(fullResetArmedAt>0&&(e.key==='Enter'||e.key===' ')) fullResetReady=true; },true);
+function cancelFullReset(){
+  if(fullResetArmedAt<=0) return;
+  disarmFullReset('cancel');
+  const b=document.getElementById('fullResetBtn');
+  if(b) b.focus({preventScroll:true}); // cancel button hides — keep SR/keyboard place
+}
+document.getElementById('cancelResetBtn').onclick=cancelFullReset;
+// Release must happen ON the reset button (v34: any stray pointerup
+// anywhere used to mark the confirm ready).
+document.getElementById('fullResetBtn').addEventListener('pointerup',()=>{ if(fullResetArmedAt>0) fullResetReady=true; });
+document.getElementById('fullResetBtn').addEventListener('keyup',e=>{ if(fullResetArmedAt>0&&(e.key==='Enter'||e.key===' ')) fullResetReady=true; });
 document.getElementById('fullResetBtn').onclick=(e)=>{
   const b=e.currentTarget, now=performance.now();
   const sinceArm=now-fullResetArmedAt;
   const clickGap=now-fullResetLastClickAt;
   fullResetLastClickAt=now;
-  if(sinceArm<10000){
-    // Synthetic clicks (screen-reader double-tap) fire no pointerup:
-    // a >=700ms gap since the previous click proves a fresh deliberate
-    // activation (held-Enter repeats arrive every ~40ms and never do).
-    const deliberate=fullResetReady||(e.detail===0&&clickGap>=700);
-    if(deliberate&&sinceArm>=700){ disarmFullReset(); resetGame(true); }
-    return; // too fast / no release yet: ignore, never extend the window
-  }
+  const decision=resetTapDecision(sinceArm,clickGap,fullResetReady,e.detail);
+  if(decision==='confirm'){ disarmFullReset(); resetGame(true); return; }
+  if(decision==='ignore') return; // too fast / no release yet: never extend the window
   fullResetArmedAt=now; fullResetReady=false;
   b.textContent='⚠️ Tap again to confirm — everything clears';
-  toast('Full reset armed — tap FULL RESET again within 10 seconds to confirm. Everything clears.');
+  const msg='Full reset armed — tap FULL RESET again within 30 seconds to confirm. Everything clears. Tap CANCEL RESET, press Escape, or HOP AGAIN to keep your save.';
+  setResetStatus(msg);
+  announceOnly(msg); // live region + voice; visible copy is the status line
   clearTimeout(fullResetTimer);
-  fullResetTimer=setTimeout(disarmFullReset,10100);
+  fullResetTimer=setTimeout(()=>disarmFullReset('expire'),RESET_WINDOW_MS+100);
 };
 function endGame(reason){
   if(gameOver) return; gameOver=true; playing=false; sDefeat();
+  disarmFullReset(); // v34: every game-over card starts unarmed, status clear
   speakPriority('Popped! '+reason);
   document.getElementById('overText').textContent=reason;
   document.getElementById('finalHeight').textContent=fmt(playerHeight)+' ft';
