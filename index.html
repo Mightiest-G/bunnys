@@ -6,7 +6,7 @@
 <meta name="color-scheme" content="light"/>
 <link rel="icon" href="data:,">
 <title>Bunnys — Grow Tallest</title>
-<script src="assets/three.min.js?v=37"></script>
+<script src="assets/three.min.js?v=38"></script>
 <style>
   *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
   html,body{margin:0;height:100%;overflow:hidden;background:#87c5e8;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;user-select:none}
@@ -392,7 +392,7 @@
         </ul>
       </div>
     </div>
-    <p style="font-size:13px">💡 Fair opening: nearby bunnys are smaller than you; only 3 of the 16 opening bunnys are a little bigger, and they start far away — no giants. Past 250 / 750 / 2,000 / 5,000 / 25,000 / 100,000 ft the field grows and gets meaner (then it tops out). A rival's purple orb slows you briefly and shrinks you about 2%, but chasers slow right down for 2 seconds after a hit — slower than even your slowed hop — so you can genuinely outrun them and escape. Dodge it anyway! Fleeing prey sprint at 3.7 — slower than your 4.2 hop, and the joystick's rim is full speed — and tire out, so a straight chase catches them. Your height, coins, upgrades, spells and leaderboard legends save on this device and restore when you come back; FULL RESET (after being popped) clears the save. (v37)</p>
+    <p style="font-size:13px">💡 Fair opening: nearby bunnys are smaller than you; only 3 of the 16 opening bunnys are a little bigger, and they start far away — no giants. Past 250 / 750 / 2,000 / 5,000 / 25,000 / 100,000 ft the field grows and gets meaner (then it tops out). A rival's purple orb slows you briefly and shrinks you about 2%, but chasers slow right down for 2 seconds after a hit — slower than even your slowed hop — so you can genuinely outrun them and escape. Dodge it anyway! Fleeing prey sprint at 3.7 — slower than your 4.2 hop, and the joystick's rim is full speed — and tire out, so a straight chase catches them. Your height, coins, upgrades, spells and leaderboard legends save on this device and restore when you come back; FULL RESET (after being popped) clears the save. (v38)</p>
     </div>
     <div class="startFooter">
       <p id="scrollHint" hidden>↓ Scroll the card for the rest of the rules ↓</p>
@@ -462,7 +462,7 @@ window.addEventListener('unhandledrejection',function(e){var el=document.getElem
 // "Ice Spell Freeze", "Lightning Strike", "Level Up Chime", "Defeat Stinger".
 // BGM: Rich Integrity Music "Grasslands" instrumental, 72s gentle loop.
 let actx=null, sfxGain=null;
-const SFX_FILES={eatSip:'assets/audio/eat-sip.mp3?v=37',eatDrink:'assets/audio/eat-drink.mp3?v=37',coin:'assets/audio/coin.mp3?v=37',buy:'assets/audio/buy.mp3?v=37',pop:'assets/audio/pop.mp3?v=37',squeak:'assets/audio/squeak.mp3?v=37',spell:'assets/audio/spell.mp3?v=37',spellFire:'assets/audio/spell-fire.mp3?v=37',spellIce:'assets/audio/spell-ice.mp3?v=37',spellBolt:'assets/audio/spell-bolt.mp3?v=37',start:'assets/audio/start-chime.mp3?v=37',defeat:'assets/audio/defeat.mp3?v=37'}; // v25: SFX versioned like BGM/GLB — no stale cached sounds
+const SFX_FILES={eatSip:'assets/audio/eat-sip.mp3?v=38',eatDrink:'assets/audio/eat-drink.mp3?v=38',coin:'assets/audio/coin.mp3?v=38',buy:'assets/audio/buy.mp3?v=38',pop:'assets/audio/pop.mp3?v=38',squeak:'assets/audio/squeak.mp3?v=38',spell:'assets/audio/spell.mp3?v=38',spellFire:'assets/audio/spell-fire.mp3?v=38',spellIce:'assets/audio/spell-ice.mp3?v=38',spellBolt:'assets/audio/spell-bolt.mp3?v=38',start:'assets/audio/start-chime.mp3?v=38',defeat:'assets/audio/defeat.mp3?v=38'}; // v25: SFX versioned like BGM/GLB — no stale cached sounds
 const sfxBuffers={}, sfxRaw={};
 Object.keys(SFX_FILES).forEach(k=>{ fetch(SFX_FILES[k]).then(r=>{ if(!r.ok) throw new Error('sfx '+r.status); return r.arrayBuffer(); }).then(b=>{ sfxRaw[k]=b; decodeSfx(k); }).catch(()=>{}); });
 function decodeSfx(k){ if(!actx||!sfxRaw[k]||sfxBuffers[k]) return; const raw=sfxRaw[k]; delete sfxRaw[k]; actx.decodeAudioData(raw).then(buf=>{ sfxBuffers[k]=buf; }).catch(()=>{}); }
@@ -482,7 +482,7 @@ function sDefeat(){ playSfx('pop',0.9); playSfx('defeat',0.85); }
 // Starts on START HOPPING; the HUD 🎵 button toggles it with a short fade,
 // pausing the track so toggling back on resumes where it left off.
 let musicOn=true, musicStarted=false, musicStep=0;
-const bgm=new Audio('assets/audio/bgm-grasslands.mp3?v=37');
+const bgm=new Audio('assets/audio/bgm-grasslands.mp3?v=38');
 bgm.loop=true; bgm.preload='auto'; bgm.volume=0;
 let bgmFade=null;
 function fadeBgm(target){ clearInterval(bgmFade); bgmFade=setInterval(()=>{ const d=target-bgm.volume; if(Math.abs(d)<0.02){ bgm.volume=target; clearInterval(bgmFade); if(target===0) bgm.pause(); } else bgm.volume+=d*0.25; },50); }
@@ -501,7 +501,7 @@ function setMusic(on){ musicOn=on; const b=document.getElementById('musicBtn'); 
 let voiceOn=false, voicePending=null, voiceLastAt=0, voiceTimer=null; // default OFF on a fresh load; the 🔊/🔇 button toggles it
 const VOICE_MIN_GAP_MS=3500;
 function isImportantToast(msg){
-  return /Popped |Ate |field grows|spell hit|cast a slowing|too big to pop|Blast|Bought|Need .*coins|equipped|Hat equipped|Cape equipped|BADGE|Back to the field|No spell|Not enough mana|recharging|No bunny in range|Too far|Music (?:on|off)|Voice announcements|Full reset|New run/i.test(String(msg||''));
+  return /Popped |Ate |field grows|spell hit|cast a slowing|too big to pop|Blast|Bought|Need .*coins|equipped|already at max level|already owned|BADGE|Back to the field|No spell|Not enough mana|recharging|No bunny in range|Too far|Music (?:on|off)|Voice announcements|Full reset|New run/i.test(String(msg||'')); // v38: max/owned explain taps were voice-silent and queue-routine
 }
 function cleanForSpeech(msg){
   let s=String(msg==null?'':msg);
@@ -528,8 +528,26 @@ function speakPopUp(msg,force){
   const wait=VOICE_MIN_GAP_MS-(performance.now()-voiceLastAt);
   if(ss.speaking || ss.pending || wait>0){
     voicePending=text; // keep only the newest important line
-    if(!voiceTimer && wait>0 && !ss.speaking){
-      voiceTimer=setTimeout(()=>{ voiceTimer=null; if(voicePending&&voiceOn){ const p=voicePending; voicePending=null; speakPopUp(p,true); } },wait);
+    // v38: always arm the watchdog. It used to arm only when NOT
+    // speaking, so a pending line relied entirely on the current
+    // utterance's onend — an utterance that never ends (stuck
+    // speaking flag, no onend) stranded every later line forever.
+    if(!voiceTimer){
+      const arm=(ms)=>{ voiceTimer=setTimeout(()=>{
+        voiceTimer=null;
+        if(!voicePending||!voiceOn) return;
+        const s2=window.speechSynthesis;
+        if(s2.paused){ try{ s2.resume(); }catch(e){} }
+        if(!s2.speaking && !s2.pending){
+          const p=voicePending; voicePending=null; speakPopUp(p,true);
+        } else if(performance.now()-voiceLastAt>15000){
+          // stuck utterance: cancel it and speak the pending line
+          const p=voicePending; voicePending=null;
+          try{ s2.cancel(); }catch(e){}
+          doSpeak(p);
+        } else arm(1000);
+      },ms); };
+      arm(Math.max(250,wait));
     }
     return;
   }
@@ -765,7 +783,7 @@ function attachRiggedBunny(g){
 }
 function loadBunnyModel(){
   try{
-    new THREE.GLTFLoader().load('assets/models/bunny.glb?v=37',gltf=>{
+    new THREE.GLTFLoader().load('assets/models/bunny.glb?v=38',gltf=>{
       bunnyModel=gltf.scene;
       bunnyClips={};
       (gltf.animations||[]).forEach(c=>{
@@ -1104,19 +1122,22 @@ function sizeSpeedFactor(){ return 1+Math.min(0.8,(Math.sqrt(scaleFor(playerHeig
 // CAMERA — yaw is independent of the bunny's facing; zoom scales the follow distance
 let camYaw=0, camZoom=1, rotateDir=0;
 function clampZoom(){ const minZoom=(typeof innerWidth!=='undefined'&&innerWidth<innerHeight)?0.7:0.45; camZoom=Math.max(minZoom,Math.min(2.4,camZoom)); return camZoom; } // v25: portrait zoom-in floor — at 0.45 labels/pickups filled the narrow screen
-let shopData=[
+let shopData=[ // v38 order: functional first (upgrades, then spells by cost), cosmetics last —
+  // the 30-coin spells used to sit behind every hat/cape (incl. the 140-coin
+  // Gold Cape) in both visual and Tab/SR order. Static order on purpose:
+  // sorting by affordability would move items under the player's focus.
   {id:'speed',name:'⚡ Speed Boots',desc:'Hop faster. Diminishing returns, up to +56% speed at the Lv 15 cap.',base:30},
   {id:'strength',name:'💪 Strength Carrots',desc:'Eat bunnys bigger than you. Diminishing returns, up to +38% at the Lv 15 cap.',base:40},
-  {id:'hat_crown',name:'👑 Crown Hat',desc:'Cosmetic — look like the tallest royalty.',cost:80,once:true,hat:'crown'},
+  {id:'spell_ice',name:'❄️ Ice Spell',desc:'4s cooldown, 25 mana, longest stun on bigger bunnys. Pops only bunnys you could eat, for half height and half coins. Space to cast.',cost:30,once:true,spell:'Ice ❄️'},
+  {id:'spell_fire',name:'🔥 Fire Spell',desc:'5s cooldown, 35 mana. Pops a bunny you could eat for half its height and half its coins; bigger bunnys are stunned/slowed/shrunk. Space to cast.',cost:30,once:true,spell:'Fire 🔥'},
+  {id:'spell_bolt',name:'⚡ Lightning Spell',desc:'6s cooldown, 45 mana, longest range. Pops only bunnys you could eat, for half height and half coins; bigger bunnys are stunned/slowed/shrunk. Space to cast.',cost:45,once:true,spell:'Lightning ⚡'},
+  {id:'spell_blast', name:'💥 Explosive Blast', desc:'10s cooldown, 70 mana. Instant burst around you (no orb): pops up to 5 nearest bunnys at most 80% of your height (half height, half coins each). Bunnys over 80% in range are NOT popped — stunned/slowed/shrunk ~10% instead. No bunny in range = no mana spent. Space to cast.', cost:60, once:true, spell:'Blast 💥'},
   {id:'hat_cap',name:'🧢 Blue Cap',desc:'Cosmetic — sporty bunny energy.',cost:50,once:true,hat:'cap'},
+  {id:'hat_crown',name:'👑 Crown Hat',desc:'Cosmetic — look like the tallest royalty.',cost:80,once:true,hat:'crown'},
   {id:'hat_wizard',name:'🧙 Wizard Hat',desc:'Cosmetic — required for serious spellcasters.',cost:90,once:true,hat:'wizard'},
   {id:'cape_red',name:'🦸 Red Cape',desc:'Cosmetic cape that flutters as you hop.',cost:60,once:true,cape:0xdd2222},
   {id:'cape_blue',name:'💙 Blue Cape',desc:'Cosmetic cape, cool and heroic.',cost:60,once:true,cape:0x2266ff},
   {id:'cape_gold',name:'✨ Gold Cape',desc:'Cosmetic cape for legends only.',cost:140,once:true,cape:0xffc400},
-  {id:'spell_fire',name:'🔥 Fire Spell',desc:'5s cooldown, 35 mana. Pops a bunny you could eat for half its height and half its coins; bigger bunnys are stunned/slowed/shrunk. Space to cast.',cost:30,once:true,spell:'Fire 🔥'},
-  {id:'spell_ice',name:'❄️ Ice Spell',desc:'4s cooldown, 25 mana, longest stun on bigger bunnys. Pops only bunnys you could eat, for half height and half coins. Space to cast.',cost:30,once:true,spell:'Ice ❄️'},
-  {id:'spell_bolt',name:'⚡ Lightning Spell',desc:'6s cooldown, 45 mana, longest range. Pops only bunnys you could eat, for half height and half coins; bigger bunnys are stunned/slowed/shrunk. Space to cast.',cost:45,once:true,spell:'Lightning ⚡'},
-  {id:'spell_blast', name:'💥 Explosive Blast', desc:'10s cooldown, 70 mana. Instant burst around you (no orb): pops up to 5 nearest bunnys at most 80% of your height (half height, half coins each). Bunnys over 80% in range are NOT popped — stunned/slowed/shrunk ~10% instead. No bunny in range = no mana spent. Space to cast.', cost:60, once:true, spell:'Blast 💥'},
 ];
 let levels={speed:1,strength:1};
 let bought={};
@@ -1975,6 +1996,10 @@ function clearToastLane(){
   // region text — the same message in the new run inside 4s was
   // swallowed, and the stale line sat in srLive behind the card.
   toast._announced=''; toast._announcedAt=0;
+  // v38: invalidate any in-flight rAF/expire write from enqueueAnnounce —
+  // clearing srLive here was undone a frame later by the stale rAF closure
+  // writing the pre-death line back behind the game-over card.
+  toast._announceGen=(toast._announceGen||0)+1;
   if(toast._announceTimer){ clearTimeout(toast._announceTimer); toast._announceTimer=null; }
   const sr=document.getElementById('srLive'); if(sr) sr.textContent='';
   if(typeof voicePending!=='undefined') voicePending=null;
@@ -1985,7 +2010,12 @@ function clearToastLane(){
 function enqueueAnnounce(msg){
   toast._queue=toast._queue||[];
   if(toast._queue[toast._queue.length-1]!==msg) toast._queue.push(msg);
-  if(toast._queue.length>4) toast._queue.splice(0,toast._queue.length-4);
+  // v38: cap drops the oldest ROUTINE line first — the old splice
+  // dropped the oldest line whatever it was, including important ones.
+  while(toast._queue.length>4){
+    const ri=toast._queue.findIndex(m=>!isImportantToast(m));
+    toast._queue.splice(ri>=0?ri:0,1);
+  }
   if(toast._announceTimer) return;
   const pump=()=>{
     const next=toast._queue.shift();
@@ -1993,8 +2023,12 @@ function enqueueAnnounce(msg){
     if(next!==toast._announced || performance.now()-(toast._announcedAt||0)>4000){
       toast._announced=next; toast._announcedAt=performance.now();
       const sr=document.getElementById('srLive');
-      if(sr){ sr.textContent=''; requestAnimationFrame(()=>{ sr.textContent=next;
-        setTimeout(()=>{ if(sr.textContent===next) sr.textContent=''; },4000); }); }
+      // v38: generation-guard both writes — a clearToastLane (death/reset)
+      // or a newer announcement inside the rAF/4s window must not be
+      // overwritten or prematurely cleared by this line's stale timers.
+      const gen=(toast._announceGen=(toast._announceGen||0)+1);
+      if(sr){ sr.textContent=''; requestAnimationFrame(()=>{ if(toast._announceGen!==gen) return; sr.textContent=next;
+        setTimeout(()=>{ if(toast._announceGen===gen&&sr.textContent===next) sr.textContent=''; },4000); }); }
       speakPopUp(next);
     }
     toast._announceTimer=setTimeout(pump,900);
@@ -2044,15 +2078,19 @@ function renderShop(){
       const isLevel=(item.id==='speed'||item.id==='strength');
       const isEquipped=item.spell?equippedSpell===item.spell:item.hat?ownedHat===item.hat:item.cape?ownedCape===item.cape:false;
       if(isLevel){ btn.textContent='✓ MAX LEVEL'; btn.setAttribute('aria-disabled','true');
+        btn.setAttribute('aria-label',item.name+': max level '+MAX_LEVEL+' reached. Activate for details.');
         btn.title=item.name+' is at the max level ('+MAX_LEVEL+')';
         btn.onclick=()=>toast(item.name+' is already at max level '+MAX_LEVEL+' — nothing more to buy here.'); }
       else if(isEquipped){ btn.textContent='✓ EQUIPPED'; btn.setAttribute('aria-disabled','true');
+        btn.setAttribute('aria-label',item.name+': equipped right now. Activate for details.');
         btn.title=item.name+' is equipped right now';
         btn.onclick=()=>toast(item.name+' is already equipped.'); }
       else if(item.spell){ btn.textContent='✓ EQUIP '+item.spell; btn.onclick=()=>{equippedSpell=item.spell; toast(item.spell+' equipped'); updateHUD(); renderShop(); saveProgress();}; }
       else if(item.hat){ btn.textContent='✓ EQUIP '+item.name; btn.onclick=()=>{applyHat(item.hat); toast(item.name+' equipped'); renderShop(); saveProgress();}; }
       else if(item.cape){ btn.textContent='✓ EQUIP '+item.name; btn.onclick=()=>{applyCape(item.cape); toast(item.name+' equipped'); renderShop(); saveProgress();}; }
-      else { btn.textContent='✓ OWNED'; btn.setAttribute('aria-disabled','true'); btn.onclick=()=>toast(item.name+' is already owned.'); }
+      else { btn.textContent='✓ OWNED'; btn.setAttribute('aria-disabled','true');
+        btn.setAttribute('aria-label',item.name+': already owned. Activate for details.');
+        btn.onclick=()=>toast(item.name+' is already owned.'); }
     } else {
       // Unaffordable items stay focusable and SAY so on the button itself
       // (locked look + "need X more"), so nobody has to guess whether the
@@ -2066,6 +2104,9 @@ function renderShop(){
         btn.title='Locked — need '+(cost-coins)+' more coins. Tap for how to earn them.';
       } else {
         btn.textContent='Buy — '+cost+' coins';
+        // v38: a dozen identical "Buy — N coins" buttons in SR button
+        // lists; name the item in the label (cantAfford already did).
+        btn.setAttribute('aria-label','Buy '+item.name+' — '+cost+' coins. You have '+coins+'.');
       }
       btn.onclick=()=>{ if(coins<cost){ toast('Need '+cost+' coins for '+item.name+' — you have '+coins+'. Eat dots, carrots and smaller bunnys for coins!'); return; } coins-=cost; bought[item.id]=true;
         if(item.id==='speed') levels.speed++;
@@ -2073,14 +2114,25 @@ function renderShop(){
         if(item.hat) applyHat(item.hat);
         if(item.cape) applyCape(item.cape);
         if(item.spell){ ownedSpell=item.spell; equippedSpell=item.spell; }
-        sBuy(); toast('Bought '+item.name); updateHUD(); renderShop(); saveProgress();
+        sBuy();
+        // v38: repeat level buys produced the identical toast, which the
+        // lane deduped/extended — the second purchase was never announced.
+        // Level + coins-left makes each purchase a distinct message.
+        toast('Bought '+item.name+(item.id==='speed'||item.id==='strength'
+          ? ' — now Lv '+levels[item.id] : '')+', '+fmt(coins)+' coins left');
+        updateHUD(); renderShop(); saveProgress();
       };
     }
     div.appendChild(btn); grid.appendChild(div);
   });
   document.getElementById('shopCoins').textContent=fmt(coins);
   if(_focusId && overlayState==='shop'){ const nb=grid.querySelector('button[data-item-id="'+_focusId+'"]');
-    if(nb && (grid.contains(document.activeElement)||document.activeElement===document.body)) nb.focus({preventScroll:true}); }
+    if(nb && (grid.contains(document.activeElement)||document.activeElement===document.body)){
+      nb.focus({preventScroll:true});
+      // v38: preventScroll left the restored button below the fold of the
+      // shop scroll well after a buy re-render — bring it into view.
+      if(nb.scrollIntoView) nb.scrollIntoView({block:'nearest'});
+    } }
 }
 function applyHat(type){ const holder=player.userData.hatHolder; while(holder.children.length){ const old=holder.children[0]; holder.remove(old); disposeObject(old); } holder.add(makeHat(type)); ownedHat=type; }
 function applyCape(color){ const cape=player.userData.cape; cape.material.color.setHex(color); cape.material.opacity=1; ownedCape=color; }
