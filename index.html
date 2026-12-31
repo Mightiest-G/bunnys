@@ -6,7 +6,7 @@
 <meta name="color-scheme" content="light"/>
 <link rel="icon" href="data:,">
 <title>Bunnys — Grow Tallest</title>
-<script src="assets/three.min.js?v=38"></script>
+<script src="assets/three.min.js?v=39"></script>
 <style>
   *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
   html,body{margin:0;height:100%;overflow:hidden;background:#87c5e8;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;user-select:none}
@@ -392,7 +392,7 @@
         </ul>
       </div>
     </div>
-    <p style="font-size:13px">💡 Fair opening: nearby bunnys are smaller than you; only 3 of the 16 opening bunnys are a little bigger, and they start far away — no giants. Past 250 / 750 / 2,000 / 5,000 / 25,000 / 100,000 ft the field grows and gets meaner (then it tops out). A rival's purple orb slows you briefly and shrinks you about 2%, but chasers slow right down for 2 seconds after a hit — slower than even your slowed hop — so you can genuinely outrun them and escape. Dodge it anyway! Fleeing prey sprint at 3.7 — slower than your 4.2 hop, and the joystick's rim is full speed — and tire out, so a straight chase catches them. Your height, coins, upgrades, spells and leaderboard legends save on this device and restore when you come back; FULL RESET (after being popped) clears the save. (v38)</p>
+    <p style="font-size:13px">💡 Fair opening: nearby bunnys are smaller than you; only 3 of the 16 opening bunnys are a little bigger, and they start far away — no giants. Past 250 / 750 / 2,000 / 5,000 / 25,000 / 100,000 ft the field grows and gets meaner (then it tops out). A rival's purple orb slows you briefly and shrinks you about 2%, but chasers slow right down for 2 seconds after a hit — slower than even your slowed hop — so you can genuinely outrun them and escape. Dodge it anyway! Fleeing prey sprint at 3.7 — slower than your 4.2 hop, and the joystick's rim is full speed — and tire out, so a straight chase catches them. Your height, coins, upgrades, spells and leaderboard legends save on this device and restore when you come back; FULL RESET (after being popped) clears the save. (v39)</p>
     </div>
     <div class="startFooter">
       <p id="scrollHint" hidden>↓ Scroll the card for the rest of the rules ↓</p>
@@ -462,7 +462,7 @@ window.addEventListener('unhandledrejection',function(e){var el=document.getElem
 // "Ice Spell Freeze", "Lightning Strike", "Level Up Chime", "Defeat Stinger".
 // BGM: Rich Integrity Music "Grasslands" instrumental, 72s gentle loop.
 let actx=null, sfxGain=null;
-const SFX_FILES={eatSip:'assets/audio/eat-sip.mp3?v=38',eatDrink:'assets/audio/eat-drink.mp3?v=38',coin:'assets/audio/coin.mp3?v=38',buy:'assets/audio/buy.mp3?v=38',pop:'assets/audio/pop.mp3?v=38',squeak:'assets/audio/squeak.mp3?v=38',spell:'assets/audio/spell.mp3?v=38',spellFire:'assets/audio/spell-fire.mp3?v=38',spellIce:'assets/audio/spell-ice.mp3?v=38',spellBolt:'assets/audio/spell-bolt.mp3?v=38',start:'assets/audio/start-chime.mp3?v=38',defeat:'assets/audio/defeat.mp3?v=38'}; // v25: SFX versioned like BGM/GLB — no stale cached sounds
+const SFX_FILES={eatSip:'assets/audio/eat-sip.mp3?v=39',eatDrink:'assets/audio/eat-drink.mp3?v=39',coin:'assets/audio/coin.mp3?v=39',buy:'assets/audio/buy.mp3?v=39',pop:'assets/audio/pop.mp3?v=39',squeak:'assets/audio/squeak.mp3?v=39',spell:'assets/audio/spell.mp3?v=39',spellFire:'assets/audio/spell-fire.mp3?v=39',spellIce:'assets/audio/spell-ice.mp3?v=39',spellBolt:'assets/audio/spell-bolt.mp3?v=39',start:'assets/audio/start-chime.mp3?v=39',defeat:'assets/audio/defeat.mp3?v=39'}; // v25: SFX versioned like BGM/GLB — no stale cached sounds
 const sfxBuffers={}, sfxRaw={};
 Object.keys(SFX_FILES).forEach(k=>{ fetch(SFX_FILES[k]).then(r=>{ if(!r.ok) throw new Error('sfx '+r.status); return r.arrayBuffer(); }).then(b=>{ sfxRaw[k]=b; decodeSfx(k); }).catch(()=>{}); });
 function decodeSfx(k){ if(!actx||!sfxRaw[k]||sfxBuffers[k]) return; const raw=sfxRaw[k]; delete sfxRaw[k]; actx.decodeAudioData(raw).then(buf=>{ sfxBuffers[k]=buf; }).catch(()=>{}); }
@@ -482,7 +482,7 @@ function sDefeat(){ playSfx('pop',0.9); playSfx('defeat',0.85); }
 // Starts on START HOPPING; the HUD 🎵 button toggles it with a short fade,
 // pausing the track so toggling back on resumes where it left off.
 let musicOn=true, musicStarted=false, musicStep=0;
-const bgm=new Audio('assets/audio/bgm-grasslands.mp3?v=38');
+const bgm=new Audio('assets/audio/bgm-grasslands.mp3?v=39');
 bgm.loop=true; bgm.preload='auto'; bgm.volume=0;
 let bgmFade=null;
 function fadeBgm(target){ clearInterval(bgmFade); bgmFade=setInterval(()=>{ const d=target-bgm.volume; if(Math.abs(d)<0.02){ bgm.volume=target; clearInterval(bgmFade); if(target===0) bgm.pause(); } else bgm.volume+=d*0.25; },50); }
@@ -498,13 +498,21 @@ function setMusic(on){ musicOn=on; const b=document.getElementById('musicBtn'); 
 // are also throttled: at most one starts every ~3.5s, and while one is
 // speaking only the LATEST new important one is kept pending, so there is
 // never a backlog.
-let voiceOn=false, voicePending=null, voiceLastAt=0, voiceTimer=null; // default OFF on a fresh load; the 🔊/🔇 button toggles it
+let voiceOn=false, voiceQueue=[], voiceLastAt=0, voiceTimer=null;
+// v39: pending speech is a small queue (cap 2), not latest-only — an
+// important line ("Popped X") used to be silently overwritten by the
+// next important line inside the 3.5s gap and never spoken. Cap keeps
+// the anti-backlog promise: at most 1 speaking + 2 pending.
+const VOICE_PENDING_CAP=2;
+let voiceGen=0, voiceSpeakingGen=0, voicePriorityGen=0; // v39 utterance generation guard // default OFF on a fresh load; the 🔊/🔇 button toggles it
 const VOICE_MIN_GAP_MS=3500;
 function isImportantToast(msg){
   return /Popped |Ate |field grows|spell hit|cast a slowing|too big to pop|Blast|Bought|Need .*coins|equipped|already at max level|already owned|BADGE|Back to the field|No spell|Not enough mana|recharging|No bunny in range|Too far|Music (?:on|off)|Voice announcements|Full reset|New run/i.test(String(msg||'')); // v38: max/owned explain taps were voice-silent and queue-routine
 }
 function cleanForSpeech(msg){
   let s=String(msg==null?'':msg);
+  // v39: symbols TTS reads badly or drops — say them as words
+  s=s.replace(/\u2192/g,' to ').replace(/%/g,' percent ').replace(/\u00d7/g,' times ').replace(/\bLv\b/g,'level');
   s=s.replace(/[\u{1F000}-\u{1FAFF}\u{2190}-\u{21FF}\u{2300}-\u{23FF}\u{2600}-\u{27BF}\u{FE0F}]/gu,' ');
   s=s.replace(/\+/g,' plus ');
   s=s.replace(/\bft\b/gi,'feet');
@@ -514,11 +522,24 @@ function cleanForSpeech(msg){
 function pickVoice(){ try{ const vs=window.speechSynthesis.getVoices(); return vs.find(v=>/^en([-_]|$)/i.test(v.lang)&&v.default)||vs.find(v=>/^en/i.test(v.lang))||null; }catch(e){ return null; } }
 function doSpeak(text){
   voiceLastAt=performance.now();
+  const gen=++voiceGen; voiceSpeakingGen=gen;
   const u=new SpeechSynthesisUtterance(text);
   const v=pickVoice(); if(v) u.voice=v;
   u.rate=1.05; u.pitch=1.05;
-  u.onend=u.onerror=function(){ if(voicePending){ const p=voicePending; voicePending=null; if(voiceOn) speakPopUp(p,true); } };
+  // v39: only the CURRENT utterance may drain the queue. A cancelled
+  // utterance's late onend/onerror (priority cut-in, voice off/on)
+  // used to consume a newer pending line and speak it over the
+  // priority line.
+  u.onend=u.onerror=function(){
+    if(gen!==voiceSpeakingGen) return;
+    voiceSpeakingGen=0;
+    if(voiceQueue.length&&voiceOn) speakPopUp(voiceQueue.shift(),true);
+  };
   try{ window.speechSynthesis.speak(u); }catch(e){}
+}
+function cancelSpeech(){ // v39: cancel + invalidate the utterance's end handler
+  voiceSpeakingGen=0; voicePriorityGen=0;
+  if('speechSynthesis' in window){ try{ window.speechSynthesis.cancel(); }catch(e){} }
 }
 function speakPopUp(msg,force){
   if(!voiceOn || !('speechSynthesis' in window)) return;
@@ -527,7 +548,12 @@ function speakPopUp(msg,force){
   const ss=window.speechSynthesis;
   const wait=VOICE_MIN_GAP_MS-(performance.now()-voiceLastAt);
   if(ss.speaking || ss.pending || wait>0){
-    voicePending=text; // keep only the newest important line
+    // v39: queue (cap 2, oldest dropped only when full, exact
+    // duplicate of a pending line dropped) instead of latest-only.
+    if(!voiceQueue.includes(text)){
+      voiceQueue.push(text);
+      while(voiceQueue.length>VOICE_PENDING_CAP) voiceQueue.shift();
+    }
     // v38: always arm the watchdog. It used to arm only when NOT
     // speaking, so a pending line relied entirely on the current
     // utterance's onend — an utterance that never ends (stuck
@@ -535,16 +561,15 @@ function speakPopUp(msg,force){
     if(!voiceTimer){
       const arm=(ms)=>{ voiceTimer=setTimeout(()=>{
         voiceTimer=null;
-        if(!voicePending||!voiceOn) return;
+        if(!voiceQueue.length||!voiceOn) return;
         const s2=window.speechSynthesis;
         if(s2.paused){ try{ s2.resume(); }catch(e){} }
         if(!s2.speaking && !s2.pending){
-          const p=voicePending; voicePending=null; speakPopUp(p,true);
+          speakPopUp(voiceQueue.shift(),true);
         } else if(performance.now()-voiceLastAt>15000){
           // stuck utterance: cancel it and speak the pending line
-          const p=voicePending; voicePending=null;
-          try{ s2.cancel(); }catch(e){}
-          doSpeak(p);
+          cancelSpeech();
+          doSpeak(voiceQueue.shift());
         } else arm(1000);
       },ms); };
       arm(Math.max(250,wait));
@@ -556,14 +581,15 @@ function speakPopUp(msg,force){
 function speakPriority(msg){ // game over — cut in right away instead of waiting in line
   if(!voiceOn || !('speechSynthesis' in window)) return;
   const text=cleanForSpeech(msg); if(!text) return;
-  voicePending=null;
-  try{ window.speechSynthesis.cancel(); }catch(e){}
+  voiceQueue=[];
+  cancelSpeech();
   doSpeak(text);
+  voicePriorityGen=voiceSpeakingGen; // v39: clearToastLane must not cancel this line
 }
 function setVoice(on){
   voiceOn=on;
   const b=document.getElementById('voiceBtn'); if(b){ b.textContent= on?'🔊 Voice: On':'🔇 Voice: Off'; b.setAttribute('aria-pressed',String(on)); }
-  if(!on){ voicePending=null; clearTimeout(voiceTimer); voiceTimer=null; if('speechSynthesis' in window){ try{ window.speechSynthesis.cancel(); }catch(e){} } }
+  if(!on){ voiceQueue=[]; clearTimeout(voiceTimer); voiceTimer=null; cancelSpeech(); }
 }
 
 // THREE SETUP
@@ -783,7 +809,7 @@ function attachRiggedBunny(g){
 }
 function loadBunnyModel(){
   try{
-    new THREE.GLTFLoader().load('assets/models/bunny.glb?v=38',gltf=>{
+    new THREE.GLTFLoader().load('assets/models/bunny.glb?v=39',gltf=>{
       bunnyModel=gltf.scene;
       bunnyClips={};
       (gltf.animations||[]).forEach(c=>{
@@ -1931,7 +1957,13 @@ function toastQueuePush(queue,msg,important){
   } else q.push({msg:msg,important:false});
   while(q.length>3){
     const ri=q.findIndex(x=>!x.important);
-    q.splice(ri>=0?ri:0,1); // drop oldest routine before any important
+    // v39: a ROUTINE incoming toast used to evict the oldest
+    // IMPORTANT pending toast when the lane was full of important
+    // lines. Routine yields instead; only an important incoming
+    // line may displace the oldest important (stale) one.
+    if(ri>=0) q.splice(ri,1);
+    else if(!important){ q.pop(); break; }
+    else q.splice(0,1);
   }
   return q;
 }
@@ -2002,7 +2034,17 @@ function clearToastLane(){
   toast._announceGen=(toast._announceGen||0)+1;
   if(toast._announceTimer){ clearTimeout(toast._announceTimer); toast._announceTimer=null; }
   const sr=document.getElementById('srLive'); if(sr) sr.textContent='';
-  if(typeof voicePending!=='undefined') voicePending=null;
+  // v39: a pre-death/reset line still SPEAKING kept talking into the
+  // game-over card / new run (only the pending line was cleared), and
+  // the armed watchdog blocked a fresh one for the next pending line.
+  // Cancel speech unless it is the priority death line (speakPriority
+  // runs before setOverlay('over') reaches here), and reset the gap
+  // clock so the new-run line is not held behind a dead utterance.
+  if(typeof voiceQueue!=='undefined'){
+    voiceQueue=[];
+    clearTimeout(voiceTimer); voiceTimer=null;
+    if(voiceSpeakingGen&&voiceSpeakingGen!==voicePriorityGen){ cancelSpeech(); voiceLastAt=0; }
+  }
 }
 // v33 announce QUEUE, shared by toast() and announceOnly(): distinct
 // messages speak in order, spaced 900ms; an exact repeat inside 4s is
@@ -2010,11 +2052,14 @@ function clearToastLane(){
 function enqueueAnnounce(msg){
   toast._queue=toast._queue||[];
   if(toast._queue[toast._queue.length-1]!==msg) toast._queue.push(msg);
-  // v38: cap drops the oldest ROUTINE line first — the old splice
-  // dropped the oldest line whatever it was, including important ones.
-  while(toast._queue.length>4){
+  // v38: cap drops the oldest ROUTINE line first. v39: cap 4->6
+  // (900ms spacing = ~5s, still fresh) and a routine incoming line
+  // never evicts an important one — it drops itself instead.
+  while(toast._queue.length>6){
     const ri=toast._queue.findIndex(m=>!isImportantToast(m));
-    toast._queue.splice(ri>=0?ri:0,1);
+    if(ri>=0) toast._queue.splice(ri,1);
+    else if(!isImportantToast(msg)){ toast._queue.pop(); break; }
+    else toast._queue.splice(0,1);
   }
   if(toast._announceTimer) return;
   const pump=()=>{
@@ -2221,7 +2266,7 @@ document.getElementById('shopGrid').addEventListener('focusin',e=>{ if(e.target&
 document.getElementById('spellBtn').onclick=castSpell;
 document.getElementById('musicBtn').onclick=()=>{ audio(); if(playing&&!musicStarted) startMusic(); setMusic(!musicOn); toast(musicOn?'🎵 Music on':'🎵 Music off'); };
 document.getElementById('boardBtn').onclick=()=>{ const hud=document.getElementById('topHud'); const open=hud.classList.toggle('boardOpen'); const b=document.getElementById('boardBtn'); b.setAttribute('aria-expanded',String(open)); b.textContent=open?'👑 Hide board':'👑 Board'; };
-document.getElementById('voiceBtn').onclick=()=>{ setVoice(!voiceOn); if(voiceOn) speakPopUp('Voice announcements on',true); };
+document.getElementById('voiceBtn').onclick=()=>{ setVoice(!voiceOn); if(voiceOn) speakPopUp('Voice announcements on',true); else toast('Voice announcements off'); }; // v39: turning voice off was silent to SR too
 // CAMERA BUTTONS — hold ⟲/⟳ to keep rotating; + / − step the zoom
 function holdRotate(id,dir){ const el=document.getElementById(id);
   let downAt=0;
