@@ -6,7 +6,7 @@
 <meta name="color-scheme" content="light"/>
 <link rel="icon" href="data:,">
 <title>Bunnys — Grow Tallest</title>
-<script src="assets/three.min.js?v=36"></script>
+<script src="assets/three.min.js?v=37"></script>
 <style>
   *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
   html,body{margin:0;height:100%;overflow:hidden;background:#87c5e8;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;user-select:none}
@@ -392,7 +392,7 @@
         </ul>
       </div>
     </div>
-    <p style="font-size:13px">💡 Fair opening: nearby bunnys are smaller than you; only 3 of the 16 opening bunnys are a little bigger, and they start far away — no giants. Past 250 / 750 / 2,000 / 5,000 / 25,000 / 100,000 ft the field grows and gets meaner (then it tops out). A rival's purple orb slows you briefly and shrinks you about 2%, but chasers slow right down for 2 seconds after a hit — slower than even your slowed hop — so you can genuinely outrun them and escape. Dodge it anyway! Fleeing prey sprint at 3.7 — slower than your 4.2 hop, and the joystick's rim is full speed — and tire out, so a straight chase catches them. Your height, coins, upgrades, spells and leaderboard legends save on this device and restore when you come back; FULL RESET (after being popped) clears the save. (v36)</p>
+    <p style="font-size:13px">💡 Fair opening: nearby bunnys are smaller than you; only 3 of the 16 opening bunnys are a little bigger, and they start far away — no giants. Past 250 / 750 / 2,000 / 5,000 / 25,000 / 100,000 ft the field grows and gets meaner (then it tops out). A rival's purple orb slows you briefly and shrinks you about 2%, but chasers slow right down for 2 seconds after a hit — slower than even your slowed hop — so you can genuinely outrun them and escape. Dodge it anyway! Fleeing prey sprint at 3.7 — slower than your 4.2 hop, and the joystick's rim is full speed — and tire out, so a straight chase catches them. Your height, coins, upgrades, spells and leaderboard legends save on this device and restore when you come back; FULL RESET (after being popped) clears the save. (v37)</p>
     </div>
     <div class="startFooter">
       <p id="scrollHint" hidden>↓ Scroll the card for the rest of the rules ↓</p>
@@ -462,7 +462,7 @@ window.addEventListener('unhandledrejection',function(e){var el=document.getElem
 // "Ice Spell Freeze", "Lightning Strike", "Level Up Chime", "Defeat Stinger".
 // BGM: Rich Integrity Music "Grasslands" instrumental, 72s gentle loop.
 let actx=null, sfxGain=null;
-const SFX_FILES={eatSip:'assets/audio/eat-sip.mp3?v=36',eatDrink:'assets/audio/eat-drink.mp3?v=36',coin:'assets/audio/coin.mp3?v=36',buy:'assets/audio/buy.mp3?v=36',pop:'assets/audio/pop.mp3?v=36',squeak:'assets/audio/squeak.mp3?v=36',spell:'assets/audio/spell.mp3?v=36',spellFire:'assets/audio/spell-fire.mp3?v=36',spellIce:'assets/audio/spell-ice.mp3?v=36',spellBolt:'assets/audio/spell-bolt.mp3?v=36',start:'assets/audio/start-chime.mp3?v=36',defeat:'assets/audio/defeat.mp3?v=36'}; // v25: SFX versioned like BGM/GLB — no stale cached sounds
+const SFX_FILES={eatSip:'assets/audio/eat-sip.mp3?v=37',eatDrink:'assets/audio/eat-drink.mp3?v=37',coin:'assets/audio/coin.mp3?v=37',buy:'assets/audio/buy.mp3?v=37',pop:'assets/audio/pop.mp3?v=37',squeak:'assets/audio/squeak.mp3?v=37',spell:'assets/audio/spell.mp3?v=37',spellFire:'assets/audio/spell-fire.mp3?v=37',spellIce:'assets/audio/spell-ice.mp3?v=37',spellBolt:'assets/audio/spell-bolt.mp3?v=37',start:'assets/audio/start-chime.mp3?v=37',defeat:'assets/audio/defeat.mp3?v=37'}; // v25: SFX versioned like BGM/GLB — no stale cached sounds
 const sfxBuffers={}, sfxRaw={};
 Object.keys(SFX_FILES).forEach(k=>{ fetch(SFX_FILES[k]).then(r=>{ if(!r.ok) throw new Error('sfx '+r.status); return r.arrayBuffer(); }).then(b=>{ sfxRaw[k]=b; decodeSfx(k); }).catch(()=>{}); });
 function decodeSfx(k){ if(!actx||!sfxRaw[k]||sfxBuffers[k]) return; const raw=sfxRaw[k]; delete sfxRaw[k]; actx.decodeAudioData(raw).then(buf=>{ sfxBuffers[k]=buf; }).catch(()=>{}); }
@@ -482,7 +482,7 @@ function sDefeat(){ playSfx('pop',0.9); playSfx('defeat',0.85); }
 // Starts on START HOPPING; the HUD 🎵 button toggles it with a short fade,
 // pausing the track so toggling back on resumes where it left off.
 let musicOn=true, musicStarted=false, musicStep=0;
-const bgm=new Audio('assets/audio/bgm-grasslands.mp3?v=36');
+const bgm=new Audio('assets/audio/bgm-grasslands.mp3?v=37');
 bgm.loop=true; bgm.preload='auto'; bgm.volume=0;
 let bgmFade=null;
 function fadeBgm(target){ clearInterval(bgmFade); bgmFade=setInterval(()=>{ const d=target-bgm.volume; if(Math.abs(d)<0.02){ bgm.volume=target; clearInterval(bgmFade); if(target===0) bgm.pause(); } else bgm.volume+=d*0.25; },50); }
@@ -765,7 +765,7 @@ function attachRiggedBunny(g){
 }
 function loadBunnyModel(){
   try{
-    new THREE.GLTFLoader().load('assets/models/bunny.glb?v=36',gltf=>{
+    new THREE.GLTFLoader().load('assets/models/bunny.glb?v=37',gltf=>{
       bunnyModel=gltf.scene;
       bunnyClips={};
       (gltf.animations||[]).forEach(c=>{
@@ -1395,7 +1395,7 @@ function updateAILabel(ai){
   const _dr=Math.max(0,Math.min(1,labelDist/labelRange));
   sp.userData.baseOpacity=isThreat(ai)?1-0.08*Math.max(0,(_dr-0.75)/0.25)
     :1-0.55*Math.max(0,Math.min(1,(_dr-0.5)/0.5));
-  if(!sp.visible) return;
+  if(!sp.visible){ sp.userData.drawn=''; return; } // v37: force redraw on re-entry — height/threat colour went stale while hidden
   const threat=isThreat(ai);
   const text=ai.name+'  '+fmt(ai.height)+' ft';
   const key=text+'|'+(threat?'T':'P');
@@ -1456,6 +1456,17 @@ function refreshHudObstacles(){
 function declutterLabels(){
   refreshHudObstacles();
   if(!_labelV||!camera) return;
+  // v37: labels showed through the translucent start/shop/game-over
+  // overlays, cluttering the card edges with name tags for a field
+  // the player cannot act on. Fade them out under any overlay; the
+  // normal smoothing brings them back when the field resumes.
+  if(typeof overlayState!=='undefined'&&overlayState!=='none'){
+    for(const ai of ais){
+      const sp=ai.label;
+      if(sp&&sp.material) sp.material.opacity+=(0-sp.material.opacity)*0.35;
+    }
+    return;
+  }
   let n=0;
   const labelRange=110+Math.min(140,scaleFor(playerHeight)*2);
   if(camera.getWorldDirection&&_labelDir) camera.getWorldDirection(_labelDir);
@@ -1889,7 +1900,14 @@ function toastQueuePush(queue,msg,important){
   if(queue.some(q=>q.msg===msg)) return queue; // dedupe pending
   let q=queue.slice();
   if(!important) q=q.filter(x=>x.important); // routine replaces pending routine
-  q.push({msg:msg,important:!!important});
+  // v37: an important toast queues ahead of pending routine toasts —
+  // it used to sit behind them, so preempting the showing routine
+  // toast just displayed the next routine one first.
+  if(important){
+    const ri=q.findIndex(x=>!x.important);
+    if(ri>=0){ q.splice(ri,0,{msg:msg,important:true}); }
+    else q.push({msg:msg,important:true});
+  } else q.push({msg:msg,important:false});
   while(q.length>3){
     const ri=q.findIndex(x=>!x.important);
     q.splice(ri>=0?ri:0,1); // drop oldest routine before any important
@@ -1927,6 +1945,11 @@ function pumpToastLane(){
   }
   clearTimeout(toastVisualTimer);
   toastVisualTimer=setTimeout(finishToastLane,toastDuration(next.msg));
+  // v37: SR/voice announce at DISPLAY time, not enqueue time. A toast
+  // held behind the start/game-over card used to speak immediately
+  // behind the modal, and a pending routine toast replaced by a newer
+  // one was announced even though it was never shown.
+  enqueueAnnounce(next.msg);
 }
 function finishToastLane(){
   clearTimeout(toastVisualTimer); toastVisualTimer=null;
@@ -1948,6 +1971,13 @@ function clearToastLane(){
   // dedupe state could swallow the new-run toast. Clear both.
   if(toast._queue) toast._queue.length=0;
   lastToastMsg=''; lastToastAt=0;
+  // v37: v36 cleared the queue but left the dedupe stamp and the live
+  // region text — the same message in the new run inside 4s was
+  // swallowed, and the stale line sat in srLive behind the card.
+  toast._announced=''; toast._announcedAt=0;
+  if(toast._announceTimer){ clearTimeout(toast._announceTimer); toast._announceTimer=null; }
+  const sr=document.getElementById('srLive'); if(sr) sr.textContent='';
+  if(typeof voicePending!=='undefined') voicePending=null;
 }
 // v33 announce QUEUE, shared by toast() and announceOnly(): distinct
 // messages speak in order, spaced 900ms; an exact repeat inside 4s is
@@ -1985,14 +2015,13 @@ function toast(msg){
     toastVisualTimer=setTimeout(finishToastLane,toastDuration(msg));
     return;
   }
-  const wasQueued=toastVisualQueue.some(q=>q.msg===msg);
   toastVisualQueue=toastQueuePush(toastVisualQueue,msg,important);
   if(important&&toastShowing&&!toastShowing.important&&nowT-toastShownAt>=800){
     finishToastLane(); // important preempts a routine toast past 800ms
   } else pumpToastLane();
-  if(msg===lastToastMsg && nowT-lastToastAt<2500){ lastToastAt=nowT; return; }
+  // v37: announce happens in pumpToastLane at display time (above),
+  // so dedupe/replacement/holding all stay consistent.
   lastToastMsg=msg; lastToastAt=nowT;
-  if(!wasQueued) enqueueAnnounce(msg);
 }
 // SHOP RENDER
 function renderShop(){
