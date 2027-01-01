@@ -1,11 +1,11 @@
-// Bunnys service worker — v41 (CACHE_VERSION v20).
+// Bunnys service worker — v42 (CACHE_VERSION v21).
 // v2 pruned oldest-first across the WHOLE cache, so runtime audio/SFX
 // could evict the precached shell, three.min.js and bunny.glb and
 // offline reload broke. v3: precache entries are protected and never
 // pruned; only runtime entries count toward the cap. JS/GLB/MP3 are
-// network-first (versioned ?v=41 URLs in index.html, SFX included) so BGM/three/GLB/SFX
+// network-first (versioned ?v=42 URLs in index.html, SFX included) so BGM/three/GLB/SFX
 // can never go stale behind SWR; images stay stale-while-revalidate.
-const CACHE_VERSION = 'v20'; // v41: drop v19 so the v40 shell cannot linger
+const CACHE_VERSION = 'v21'; // v42: drop v20 so the v41 shell cannot linger
 const CACHE = 'bunnys-' + CACHE_VERSION;
 const MAX_RUNTIME = 64;
 const PRECACHE = [
@@ -13,23 +13,23 @@ const PRECACHE = [
   './index.html',
   './manifest.webmanifest',
   './icon.webp',
-  './assets/three.min.js?v=41',
-  './assets/models/bunny.glb?v=41',
-  './assets/audio/bgm-grasslands.mp3?v=41',
+  './assets/three.min.js?v=42',
+  './assets/models/bunny.glb?v=42',
+  './assets/audio/bgm-grasslands.mp3?v=42',
   // every SFX precached too — offline first-play used to be silent
   // until each sound had been fetched once online.
-  './assets/audio/eat-sip.mp3?v=41',
-  './assets/audio/eat-drink.mp3?v=41',
-  './assets/audio/coin.mp3?v=41',
-  './assets/audio/buy.mp3?v=41',
-  './assets/audio/pop.mp3?v=41',
-  './assets/audio/squeak.mp3?v=41',
-  './assets/audio/spell.mp3?v=41',
-  './assets/audio/spell-fire.mp3?v=41',
-  './assets/audio/spell-ice.mp3?v=41',
-  './assets/audio/spell-bolt.mp3?v=41',
-  './assets/audio/start-chime.mp3?v=41',
-  './assets/audio/defeat.mp3?v=41'
+  './assets/audio/eat-sip.mp3?v=42',
+  './assets/audio/eat-drink.mp3?v=42',
+  './assets/audio/coin.mp3?v=42',
+  './assets/audio/buy.mp3?v=42',
+  './assets/audio/pop.mp3?v=42',
+  './assets/audio/squeak.mp3?v=42',
+  './assets/audio/spell.mp3?v=42',
+  './assets/audio/spell-fire.mp3?v=42',
+  './assets/audio/spell-ice.mp3?v=42',
+  './assets/audio/spell-bolt.mp3?v=42',
+  './assets/audio/start-chime.mp3?v=42',
+  './assets/audio/defeat.mp3?v=42'
 ];
 const PRECACHE_URLS = new Set(PRECACHE.map(p => new URL(p, self.location.href).href));
 const NETWORK_FIRST = /\.(?:js|glb|mp3|webmanifest)$/i;
@@ -74,6 +74,12 @@ async function pruneCache() {
 async function rangeFromCache(req, e) {
   const cache = await caches.open(CACHE);
   let full = await cache.match(req.url);
+  // v42: a stored 206 partial/error sliced as the full file corrupts
+  // every later range — only a real 200 is the full copy.
+  if (full && full.status !== 200) {
+    await cache.delete(req.url).catch(() => {});
+    full = null;
+  }
   if (!full) {
     // v41: ignoreSearch used to serve the OLD ?v= BGM forever after
     // a version bump inside the same SW cache (range requests never
@@ -85,7 +91,9 @@ async function rangeFromCache(req, e) {
     // corrupts every later range).
     try {
       const res = await fetch(req.url);
-      if (!res.ok) return res;
+      // v42: a 206 partial (server ranged despite no Range header we
+      // sent) must be returned as-is, never sliced again as full.
+      if (res.status !== 200) return res;
       if (res.status === 200 && !res.redirected) {
         const copy = res.clone();
         const put = caches.open(CACHE)
@@ -175,7 +183,9 @@ self.addEventListener('fetch', (e) => {
     // assets did not). Race 4s, fall back to cache (ignoreSearch
     // for ?v= skew), keep refreshing in the background.
     const network = fetch(req).then((r) => {
-      if (r.ok && !r.redirected && r.type === 'basic') {
+      // v42: only a real 200 is stored — cache.put of a 206 partial
+      // throws in Chrome and a stored partial poisons range slices.
+      if (r.status === 200 && !r.redirected && r.type === 'basic') {
         const copy = r.clone();
         e.waitUntil(caches.open(CACHE)
           .then((c) => c.put(req, copy))
@@ -205,10 +215,13 @@ self.addEventListener('fetch', (e) => {
   // Images etc: stale-while-revalidate, runtime-capped. Offline with
   // no cache is a plain 504 — never HTML for a non-HTML request.
   e.respondWith(
-    caches.match(req).then((cached) => {
+    caches.match(req).then(async (cached) => {
+      // v42: version-skewed copy (?v= bump) is the offline fallback,
+      // same as network-first assets — exact-only match 504'd the icon.
+      if (!cached) cached = await caches.match(req, { ignoreSearch: true });
       const network = fetch(req)
         .then((r) => {
-          if (r.ok && r.type === 'basic') {
+          if (r.status === 200 && !r.redirected && r.type === 'basic') {
             const copy = r.clone();
             e.waitUntil(caches.open(CACHE)
               .then((c) => c.put(req, copy))

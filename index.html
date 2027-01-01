@@ -6,7 +6,7 @@
 <meta name="color-scheme" content="light"/>
 <link rel="icon" href="data:,">
 <title>Bunnys — Grow Tallest</title>
-<script src="assets/three.min.js?v=41"></script>
+<script src="assets/three.min.js?v=42"></script>
 <style>
   *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
   html,body{margin:0;height:100%;overflow:hidden;background:#87c5e8;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;user-select:none}
@@ -392,7 +392,7 @@
         </ul>
       </div>
     </div>
-    <p style="font-size:13px">💡 Fair opening: nearby bunnys are smaller than you; only 3 of the 16 opening bunnys are a little bigger, and they start far away — no giants. Past 250 / 750 / 2,000 / 5,000 / 25,000 / 100,000 ft the field grows and gets meaner (then it tops out). A rival's purple orb slows you briefly and shrinks you about 2%, but chasers slow right down for 2 seconds after a hit — slower than even your slowed hop — so you can genuinely outrun them and escape. Dodge it anyway! Fleeing prey sprint at 3.7 — slower than your 4.2 hop, and the joystick's rim is full speed — and tire out, so a straight chase catches them. Your height, coins, upgrades, spells and leaderboard legends save on this device and restore when you come back; FULL RESET (after being popped) clears the save. (v41)</p>
+    <p style="font-size:13px">💡 Fair opening: nearby bunnys are smaller than you; only 3 of the 16 opening bunnys are a little bigger, and they start far away — no giants. Past 250 / 750 / 2,000 / 5,000 / 25,000 / 100,000 ft the field grows and gets meaner (then it tops out). A rival's purple orb slows you briefly and shrinks you about 2%, but chasers slow right down for 2 seconds after a hit — slower than even your slowed hop — so you can genuinely outrun them and escape. Dodge it anyway! Fleeing prey sprint at 3.7 — slower than your 4.2 hop, and the joystick's rim is full speed — and tire out, so a straight chase catches them. Your height, coins, upgrades, spells and leaderboard legends save on this device and restore when you come back; FULL RESET (after being popped) clears the save. (v42)</p>
     </div>
     <div class="startFooter">
       <p id="scrollHint" hidden>↓ Scroll the card for the rest of the rules ↓</p>
@@ -462,7 +462,7 @@ window.addEventListener('unhandledrejection',function(e){var el=document.getElem
 // "Ice Spell Freeze", "Lightning Strike", "Level Up Chime", "Defeat Stinger".
 // BGM: Rich Integrity Music "Grasslands" instrumental, 72s gentle loop.
 let actx=null, sfxGain=null;
-const SFX_FILES={eatSip:'assets/audio/eat-sip.mp3?v=41',eatDrink:'assets/audio/eat-drink.mp3?v=41',coin:'assets/audio/coin.mp3?v=41',buy:'assets/audio/buy.mp3?v=41',pop:'assets/audio/pop.mp3?v=41',squeak:'assets/audio/squeak.mp3?v=41',spell:'assets/audio/spell.mp3?v=41',spellFire:'assets/audio/spell-fire.mp3?v=41',spellIce:'assets/audio/spell-ice.mp3?v=41',spellBolt:'assets/audio/spell-bolt.mp3?v=41',start:'assets/audio/start-chime.mp3?v=41',defeat:'assets/audio/defeat.mp3?v=41'}; // v25: SFX versioned like BGM/GLB — no stale cached sounds
+const SFX_FILES={eatSip:'assets/audio/eat-sip.mp3?v=42',eatDrink:'assets/audio/eat-drink.mp3?v=42',coin:'assets/audio/coin.mp3?v=42',buy:'assets/audio/buy.mp3?v=42',pop:'assets/audio/pop.mp3?v=42',squeak:'assets/audio/squeak.mp3?v=42',spell:'assets/audio/spell.mp3?v=42',spellFire:'assets/audio/spell-fire.mp3?v=42',spellIce:'assets/audio/spell-ice.mp3?v=42',spellBolt:'assets/audio/spell-bolt.mp3?v=42',start:'assets/audio/start-chime.mp3?v=42',defeat:'assets/audio/defeat.mp3?v=42'}; // v25: SFX versioned like BGM/GLB — no stale cached sounds
 const sfxBuffers={}, sfxRaw={};
 // v39: guard fetch — a synchronous failure here killed the whole script before boot
 Object.keys(SFX_FILES).forEach(k=>{ if(typeof fetch!=='function') return; fetch(SFX_FILES[k]).then(r=>{ if(!r.ok) throw new Error('sfx '+r.status); return r.arrayBuffer(); }).then(b=>{ sfxRaw[k]=b; decodeSfx(k); }).catch(()=>{}); });
@@ -483,7 +483,7 @@ function sDefeat(){ playSfx('pop',0.9); playSfx('defeat',0.85); }
 // Starts on START HOPPING; the HUD 🎵 button toggles it with a short fade,
 // pausing the track so toggling back on resumes where it left off.
 let musicOn=true, musicStarted=false, musicStep=0;
-const bgm=new Audio('assets/audio/bgm-grasslands.mp3?v=41');
+const bgm=new Audio('assets/audio/bgm-grasslands.mp3?v=42');
 bgm.loop=true; bgm.preload='auto'; bgm.volume=0;
 let bgmFade=null;
 function fadeBgm(target){ clearInterval(bgmFade); bgmFade=setInterval(()=>{ const d=target-bgm.volume; if(Math.abs(d)<0.02){ bgm.volume=target; clearInterval(bgmFade); if(target===0) bgm.pause(); } else bgm.volume+=d*0.25; },50); }
@@ -838,7 +838,7 @@ function attachRiggedBunny(g){
 }
 function loadBunnyModel(){
   try{
-    new THREE.GLTFLoader().load('assets/models/bunny.glb?v=41',gltf=>{
+    new THREE.GLTFLoader().load('assets/models/bunny.glb?v=42',gltf=>{
       bunnyModel=gltf.scene;
       bunnyClips={};
       (gltf.animations||[]).forEach(c=>{
@@ -1775,7 +1775,7 @@ function castSpell(){
   // shrunk instead of popped. 10s cooldown, 70 mana.
   if(kind==='Blast'){
     const blastRange=Math.min(64,Math.max(rules.range*sizeRangeFactor(), bodyRadius(scaleFor(playerHeight))*1.2)); // v24 capped vs capped field
-    const inRange=ais.filter(a=>a.pos.distanceTo(playerPos)<blastRange)
+    const inRange=ais.filter(a=>a.pos.distanceTo(playerPos)<=blastRange) // v42: exact-boundary bunny is in range (copy: 'in range')
       .sort((a,b)=>a.pos.distanceTo(playerPos)-b.pos.distanceTo(playerPos));
     if(!inRange.length){ return castFail('No bunny in range for Blast — get closer!'); }
     audio(); sSpell('Blast'); sPop();
@@ -1806,7 +1806,7 @@ function castSpell(){
   let range=rules.range*sizeRangeFactor();
   let best=null,bd=1e9, bestSmall=null,bsd=1e9;
   const thresh=eatThreshold();
-  ais.forEach(a=>{ const d=a.pos.distanceTo(playerPos); if(d<range){ if(d<bd){bd=d;best=a;} if(a.height<=thresh && d<bsd){bsd=d;bestSmall=a;} } });
+  ais.forEach(a=>{ const d=a.pos.distanceTo(playerPos); if(d<=range){ /* v42 boundary inclusive */ if(d<bd){bd=d;best=a;} if(a.height<=thresh && d<bsd){bsd=d;bestSmall=a;} } });
   const target=bestSmall||best;
   if(!target){ return castFail('No bunny in range for spell — get closer!'); }
   const _reach=16*sizeRangeFactor()*Math.max(3.5,(range*1.7)/(16*sizeRangeFactor())+0.5)*0.8;
@@ -2186,7 +2186,20 @@ function renderShop(){
         // lists; name the item in the label (cantAfford already did).
         btn.setAttribute('aria-label','Buy '+item.name+' — '+cost+' coins. You have '+coins+'.');
       }
-      btn.onclick=()=>{ if(coins<cost){ toast('Need '+cost+' coins for '+item.name+' — you have '+coins+'. Eat dots, carrots and smaller bunnys for coins!'); return; } coins-=cost; bought[item.id]=true;
+      btn.onclick=()=>{ /* v42: closure cost/state went stale — held Enter auto-repeat
+           (focus restored to the re-rendered button) or a queued second tap
+           re-bought levels at the OLD price / re-bought once-items. Recompute
+           from live state, refuse owned/max, and ignore same-item repeats
+           inside 600ms (deliberate buys are never that fast). */
+        const nowB=performance.now();
+        if(renderShop._lastBuyId===item.id && nowB-(renderShop._lastBuyAt||0)<600) return;
+        const isLvl=(item.id==='speed'||item.id==='strength');
+        if(isLvl && levels[item.id]>=MAX_LEVEL){ toast(item.name+' is already at max level '+MAX_LEVEL+' — nothing more to buy here.'); return; }
+        if(!isLvl && bought[item.id]){ toast(item.name+' is already owned.'); return; }
+        const liveCost=isLvl?Math.floor(item.base*Math.pow(1.6,levels[item.id]-1)):item.cost;
+        if(coins<liveCost){ toast('Need '+liveCost+' coins for '+item.name+' — you have '+coins+'. Eat dots, carrots and smaller bunnys for coins!'); return; }
+        renderShop._lastBuyId=item.id; renderShop._lastBuyAt=nowB;
+        coins-=liveCost; bought[item.id]=true;
         if(item.id==='speed') levels.speed++;
         if(item.id==='strength') levels.strength++;
         if(item.hat) applyHat(item.hat);
