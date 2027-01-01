@@ -6,7 +6,7 @@
 <meta name="color-scheme" content="light"/>
 <link rel="icon" href="data:,">
 <title>Bunnys — Grow Tallest</title>
-<script src="assets/three.min.js?v=42"></script>
+<script src="assets/three.min.js?v=43"></script>
 <style>
   *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
   html,body{margin:0;height:100%;overflow:hidden;background:#87c5e8;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;user-select:none}
@@ -46,6 +46,7 @@
   #joyKnob{width:52px;height:52px;border-radius:50%;background:#fff;position:absolute;left:33px;top:33px;box-shadow:0 4px 14px rgba(0,0,0,.3);display:grid;place-items:center;font-size:20px}
   .actions{display:flex;flex-direction:column;gap:10px;align-items:flex-end;pointer-events:auto;min-width:0;max-width:calc(100vw - 160px)}
   #shopBtn{background:#ffb81c;color:#231900;font-size:15px}
+  #spellBtn.inRange{outline:3px solid #69d62e;outline-offset:2px} /* v43: a bunny is inside spell range */
   #spellBtn{background:#6c4dff;color:#fff;font-size:15px;min-width:132px;max-width:100%;white-space:nowrap;line-height:1.25;text-align:center}
   #shopBtn{white-space:nowrap}
   #shopBtn,#spellBtn{min-height:44px;min-width:44px}
@@ -392,7 +393,7 @@
         </ul>
       </div>
     </div>
-    <p style="font-size:13px">💡 Fair opening: nearby bunnys are smaller than you; only 3 of the 16 opening bunnys are a little bigger, and they start far away — no giants. Past 250 / 750 / 2,000 / 5,000 / 25,000 / 100,000 ft the field grows and gets meaner (then it tops out). A rival's purple orb slows you briefly and shrinks you about 2%, but chasers slow right down for 2 seconds after a hit — slower than even your slowed hop — so you can genuinely outrun them and escape. Dodge it anyway! Fleeing prey sprint at 3.7 — slower than your 4.2 hop, and the joystick's rim is full speed — and tire out, so a straight chase catches them. Your height, coins, upgrades, spells and leaderboard legends save on this device and restore when you come back; FULL RESET (after being popped) clears the save. (v42)</p>
+    <p style="font-size:13px">💡 Fair opening: nearby bunnys are smaller than you; only 3 of the 16 opening bunnys are a little bigger, and they start far away — no giants. Past 250 / 750 / 2,000 / 5,000 / 25,000 / 100,000 ft the field grows and gets meaner (then it tops out). A rival's purple orb slows you briefly and shrinks you about 2%, but chasers slow right down for 2 seconds after a hit — slower than even your slowed hop — so you can genuinely outrun them and escape. Dodge it anyway! Fleeing prey sprint at 3.7 — slower than your 4.2 hop, and the joystick's rim is full speed — and tire out, so a straight chase catches them. Your height, coins, upgrades, spells and leaderboard legends save on this device and restore when you come back; FULL RESET (after being popped) clears the save. (v43)</p>
     </div>
     <div class="startFooter">
       <p id="scrollHint" hidden>↓ Scroll the card for the rest of the rules ↓</p>
@@ -462,7 +463,7 @@ window.addEventListener('unhandledrejection',function(e){var el=document.getElem
 // "Ice Spell Freeze", "Lightning Strike", "Level Up Chime", "Defeat Stinger".
 // BGM: Rich Integrity Music "Grasslands" instrumental, 72s gentle loop.
 let actx=null, sfxGain=null;
-const SFX_FILES={eatSip:'assets/audio/eat-sip.mp3?v=42',eatDrink:'assets/audio/eat-drink.mp3?v=42',coin:'assets/audio/coin.mp3?v=42',buy:'assets/audio/buy.mp3?v=42',pop:'assets/audio/pop.mp3?v=42',squeak:'assets/audio/squeak.mp3?v=42',spell:'assets/audio/spell.mp3?v=42',spellFire:'assets/audio/spell-fire.mp3?v=42',spellIce:'assets/audio/spell-ice.mp3?v=42',spellBolt:'assets/audio/spell-bolt.mp3?v=42',start:'assets/audio/start-chime.mp3?v=42',defeat:'assets/audio/defeat.mp3?v=42'}; // v25: SFX versioned like BGM/GLB — no stale cached sounds
+const SFX_FILES={eatSip:'assets/audio/eat-sip.mp3?v=43',eatDrink:'assets/audio/eat-drink.mp3?v=43',coin:'assets/audio/coin.mp3?v=43',buy:'assets/audio/buy.mp3?v=43',pop:'assets/audio/pop.mp3?v=43',squeak:'assets/audio/squeak.mp3?v=43',spell:'assets/audio/spell.mp3?v=43',spellFire:'assets/audio/spell-fire.mp3?v=43',spellIce:'assets/audio/spell-ice.mp3?v=43',spellBolt:'assets/audio/spell-bolt.mp3?v=43',start:'assets/audio/start-chime.mp3?v=43',defeat:'assets/audio/defeat.mp3?v=43'}; // v25: SFX versioned like BGM/GLB — no stale cached sounds
 const sfxBuffers={}, sfxRaw={};
 // v39: guard fetch — a synchronous failure here killed the whole script before boot
 Object.keys(SFX_FILES).forEach(k=>{ if(typeof fetch!=='function') return; fetch(SFX_FILES[k]).then(r=>{ if(!r.ok) throw new Error('sfx '+r.status); return r.arrayBuffer(); }).then(b=>{ sfxRaw[k]=b; decodeSfx(k); }).catch(()=>{}); });
@@ -483,7 +484,7 @@ function sDefeat(){ playSfx('pop',0.9); playSfx('defeat',0.85); }
 // Starts on START HOPPING; the HUD 🎵 button toggles it with a short fade,
 // pausing the track so toggling back on resumes where it left off.
 let musicOn=true, musicStarted=false, musicStep=0;
-const bgm=new Audio('assets/audio/bgm-grasslands.mp3?v=42');
+const bgm=new Audio('assets/audio/bgm-grasslands.mp3?v=43');
 bgm.loop=true; bgm.preload='auto'; bgm.volume=0;
 let bgmFade=null;
 function fadeBgm(target){ clearInterval(bgmFade); bgmFade=setInterval(()=>{ const d=target-bgm.volume; if(Math.abs(d)<0.02){ bgm.volume=target; clearInterval(bgmFade); if(target===0) bgm.pause(); } else bgm.volume+=d*0.25; },50); }
@@ -838,7 +839,7 @@ function attachRiggedBunny(g){
 }
 function loadBunnyModel(){
   try{
-    new THREE.GLTFLoader().load('assets/models/bunny.glb?v=42',gltf=>{
+    new THREE.GLTFLoader().load('assets/models/bunny.glb?v=43',gltf=>{
       bunnyModel=gltf.scene;
       bunnyClips={};
       (gltf.animations||[]).forEach(c=>{
@@ -1173,6 +1174,13 @@ function isThreat(ai){ return ai.height>eatThreshold(); }
 // travel speed grow too (capped), or a giant bunny's 24-unit spell range
 // would sit inside its own body and crossing a 400-unit field would crawl.
 function sizeRangeFactor(){ return 1+Math.min(2,(Math.sqrt(scaleFor(playerHeight))-1)*0.8); }
+// v43: ONE effective-range definition for cast, HUD indicator and
+// feedback copy — Blast's body-radius floor/cap used to live only in
+// castSpell, so any other range display would have lied at giant size.
+function spellRange(kind){ const r=SPELL_RULES[kind]; if(!r) return 0;
+  return kind==='Blast' ? Math.min(64,Math.max(r.range*sizeRangeFactor(), bodyRadius(scaleFor(playerHeight))*1.2))
+                        : r.range*sizeRangeFactor(); }
+function nearestBunnyDist(){ let bd=Infinity; for(const a of ais){ const d=a.pos.distanceTo(playerPos); if(d<bd) bd=d; } return bd; }
 function sizeSpeedFactor(){ return 1+Math.min(0.8,(Math.sqrt(scaleFor(playerHeight))-1)*0.35); }
 // CAMERA — yaw is independent of the bunny's facing; zoom scales the follow distance
 let camYaw=0, camZoom=1, rotateDir=0;
@@ -1183,10 +1191,10 @@ let shopData=[ // v38 order: functional first (upgrades, then spells by cost), c
   // sorting by affordability would move items under the player's focus.
   {id:'speed',name:'⚡ Speed Boots',desc:'Hop faster. Diminishing returns, up to +56% speed at the Lv 15 cap.',base:30},
   {id:'strength',name:'💪 Strength Carrots',desc:'Eat bunnys bigger than you. Diminishing returns, up to +38% at the Lv 15 cap.',base:40},
-  {id:'spell_ice',name:'❄️ Ice Spell',desc:'4s cooldown, 25 mana, longest stun on bigger bunnys. Pops only bunnys you could eat, for half height and half coins. Space to cast.',cost:30,once:true,spell:'Ice ❄️'},
-  {id:'spell_fire',name:'🔥 Fire Spell',desc:'5s cooldown, 35 mana. Pops a bunny you could eat for half its height and half its coins; bigger bunnys are stunned/slowed/shrunk. Space to cast.',cost:30,once:true,spell:'Fire 🔥'},
-  {id:'spell_bolt',name:'⚡ Lightning Spell',desc:'6s cooldown, 45 mana, longest range. Pops only bunnys you could eat, for half height and half coins; bigger bunnys are stunned/slowed/shrunk. Space to cast.',cost:45,once:true,spell:'Lightning ⚡'},
-  {id:'spell_blast', name:'💥 Explosive Blast', desc:'10s cooldown, 70 mana. Instant burst around you (no orb): pops up to 5 nearest bunnys at most 80% of your height (half height, half coins each). Bunnys over 80% in range are NOT popped — stunned/slowed/shrunk ~10% instead. No bunny in range = no mana spent. Space to cast.', cost:60, once:true, spell:'Blast 💥'},
+  {id:'spell_ice',name:'❄️ Ice Spell',desc:'4s cooldown, 25 mana, range 22 (grows as you grow), longest stun on bigger bunnys. Pops only bunnys you could eat, for half height and half coins. Space to cast.',cost:30,once:true,spell:'Ice ❄️'},
+  {id:'spell_fire',name:'🔥 Fire Spell',desc:'5s cooldown, 35 mana, range 24 (grows as you grow). Pops a bunny you could eat for half its height and half its coins; bigger bunnys are stunned/slowed/shrunk. Space to cast.',cost:30,once:true,spell:'Fire 🔥'},
+  {id:'spell_bolt',name:'⚡ Lightning Spell',desc:'6s cooldown, 45 mana, range 28 — longest range (grows as you grow). Pops only bunnys you could eat, for half height and half coins; bigger bunnys are stunned/slowed/shrunk. Space to cast.',cost:45,once:true,spell:'Lightning ⚡'},
+  {id:'spell_blast', name:'💥 Explosive Blast', desc:'10s cooldown, 70 mana, range 16 (grows as you grow). Instant burst around you (no orb): pops up to 5 nearest bunnys at most 80% of your height (half height, half coins each). Bunnys over 80% in range are NOT popped — stunned/slowed/shrunk ~10% instead. No bunny in range = no mana spent. Space to cast.', cost:60, once:true, spell:'Blast 💥'},
   {id:'hat_cap',name:'🧢 Blue Cap',desc:'Cosmetic — sporty bunny energy.',cost:50,once:true,hat:'cap'},
   {id:'hat_crown',name:'👑 Crown Hat',desc:'Cosmetic — look like the tallest royalty.',cost:80,once:true,hat:'crown'},
   {id:'hat_wizard',name:'🧙 Wizard Hat',desc:'Cosmetic — required for serious spellcasters.',cost:90,once:true,hat:'wizard'},
@@ -1761,8 +1769,11 @@ let blastEffects=[];
 const trailGeo=sphereGeo(0.5,10,8);
 function makeGlowTexture(){ const c=document.createElement('canvas'); c.width=c.height=128; const ctx=c.getContext('2d'); const gr=ctx.createRadialGradient(64,64,4,64,64,64); gr.addColorStop(0,'rgba(255,255,255,1)'); gr.addColorStop(0.35,'rgba(255,255,255,0.55)'); gr.addColorStop(1,'rgba(255,255,255,0)'); ctx.fillStyle=gr; ctx.fillRect(0,0,128,128); return new THREE.CanvasTexture(c); }
 const glowTex=makeGlowTexture();
-let castFailToastAt=0;
-function castFail(msg){ const now=performance.now(); if(now-castFailToastAt>1200){ castFailToastAt=now; toast(msg); } return false; }
+let castFailToastAt=0, castFailLastMsg='';
+// v43: throttle only the SAME message — the old global 1.2s gate
+// silently swallowed a different failure (mana, then range) with no
+// visual or screen-reader feedback at all.
+function castFail(msg){ const now=performance.now(); if(msg!==castFailLastMsg || now-castFailToastAt>1200){ castFailToastAt=now; castFailLastMsg=msg; toast(msg); } return false; }
 function castSpell(){
   if(!playing || gameOver || overlayState!=='none') return false;
   if(!equippedSpell) return castFail('No spell yet — buy one in the shop, from 30 coins!');
@@ -1774,10 +1785,10 @@ function castSpell(){
   // your height (nearest first); bigger bunnys in range are stunned/slowed/
   // shrunk instead of popped. 10s cooldown, 70 mana.
   if(kind==='Blast'){
-    const blastRange=Math.min(64,Math.max(rules.range*sizeRangeFactor(), bodyRadius(scaleFor(playerHeight))*1.2)); // v24 capped vs capped field
-    const inRange=ais.filter(a=>a.pos.distanceTo(playerPos)<=blastRange) // v42: exact-boundary bunny is in range (copy: 'in range')
+    const blastRange=spellRange('Blast'); // v43 shared effective range (v24 cap inside)
+    const inRange=ais.filter(a=>a.pos.distanceTo(playerPos)<=blastRange+1e-6) // v42 boundary inclusive; v43 epsilon for float distance at exact range
       .sort((a,b)=>a.pos.distanceTo(playerPos)-b.pos.distanceTo(playerPos));
-    if(!inRange.length){ return castFail('No bunny in range for Blast — get closer!'); }
+    if(!inRange.length){ const nd=nearestBunnyDist(); return castFail('No bunny in range for Blast (range '+Math.round(blastRange)+')'+(isFinite(nd)?' — nearest bunny is '+Math.round(nd)+' away':'')+'. Get closer!'); }
     audio(); sSpell('Blast'); sPop();
     spellCooldown=rules.cooldown; mana-=rules.mana;
     scareAI(null);
@@ -1803,12 +1814,12 @@ function castSpell(){
   // find target in range — prefer the nearest bunny you could EAT (the only
   // kind a spell can pop); otherwise target the nearest bigger bunny to
   // stun/slow/shrink it.
-  let range=rules.range*sizeRangeFactor();
+  let range=spellRange(kind); // v43 shared effective range
   let best=null,bd=1e9, bestSmall=null,bsd=1e9;
   const thresh=eatThreshold();
-  ais.forEach(a=>{ const d=a.pos.distanceTo(playerPos); if(d<=range){ /* v42 boundary inclusive */ if(d<bd){bd=d;best=a;} if(a.height<=thresh && d<bsd){bsd=d;bestSmall=a;} } });
+  ais.forEach(a=>{ const d=a.pos.distanceTo(playerPos); if(d<=range+1e-6){ /* v42 boundary inclusive, v43 float epsilon */ if(d<bd){bd=d;best=a;} if(a.height<=thresh && d<bsd){bsd=d;bestSmall=a;} } });
   const target=bestSmall||best;
-  if(!target){ return castFail('No bunny in range for spell — get closer!'); }
+  if(!target){ const nd=nearestBunnyDist(); return castFail('No bunny in range for '+kind+' (range '+Math.round(range)+')'+(isFinite(nd)?' — nearest bunny is '+Math.round(nd)+' away':'')+'. Get closer!'); }
   const _reach=16*sizeRangeFactor()*Math.max(3.5,(range*1.7)/(16*sizeRangeFactor())+0.5)*0.8;
   if(target.pos.distanceTo(playerPos)>_reach){ return castFail('Too far for '+kind+' to reach — get closer!'); }
   audio(); sSpell(kind);
@@ -1949,7 +1960,12 @@ function updateHUD(){
   const _kindName=_k||'Spell';
   const sbText= equippedSpell? (spellCooldown>0? '⏳ '+_kindName+' '+spellCooldown.toFixed(1)+'s' : (mana<_cost? '🔮 Need '+_cost+' mana' : '✨ CAST '+_kindName.toUpperCase()+' • '+_cost)) : '✨ CAST SPELL';
   if(sbText!==updateHUD._sb){ updateHUD._sb=sbText; sb.textContent=sbText; }
-  const sbLabel= equippedSpell? ('Cast '+equippedSpell+', costs '+_cost+' mana'+(spellCooldown>0?', recharging, '+spellCooldown.toFixed(1)+' seconds left':mana<_cost?', not enough mana, you have '+Math.floor(mana):'')+'. Or press Space.') : 'Cast spell. No spell yet — buy one in the shop from 30 coins.';
+  // v43 range truthfulness: green ring + label say whether a bunny is
+  // actually inside the effective range right now (was: button looked
+  // ready at any distance, only a failed cast explained range).
+  const _inRange=!!(_k&&playing&&!gameOver&&nearestBunnyDist()<=spellRange(_k)+1e-6);
+  sb.classList.toggle('inRange',_inRange);
+  const sbLabel= equippedSpell? ('Cast '+equippedSpell+', costs '+_cost+' mana, range '+Math.round(spellRange(_k))+(spellCooldown>0?', recharging, '+spellCooldown.toFixed(1)+' seconds left':mana<_cost?', not enough mana, you have '+Math.floor(mana):_inRange?', a bunny is in range':', no bunny in range yet')+'. Or press Space.') : 'Cast spell. No spell yet — buy one in the shop from 30 coins.';
   if(sbLabel!==updateHUD._sbl){ updateHUD._sbl=sbLabel; sb.setAttribute('aria-label',sbLabel); }
   document.getElementById('shopCoins').textContent=fmt(coins);
   scheduleSave();
@@ -2149,6 +2165,11 @@ function renderShop(){
     else { cost=item.cost; owned=!!bought[item.id]; }
     div.innerHTML='<h4>'+item.name+lvl+'</h4><p>'+item.desc+'</p>';
     const btn=document.createElement('button'); btn.dataset.itemId=item.id;
+    // v43: held Enter auto-repeats click on the focus-restored button;
+    // the 600ms same-item guard only delayed the drain, it did not stop
+    // a long hold from buying level after level. Repeat keydowns never
+    // activate a shop button (first press still does).
+    btn.addEventListener('keydown',e=>{ if(e.repeat&&(e.key==='Enter'||e.key===' ')) e.preventDefault(); });
     if(owned){ btn.className='owned';
       // v25: truthful states — MAX and already-EQUIPPED say so and
       // explain on tap; owned-but-not-equipped offers EQUIP and the
@@ -2197,7 +2218,7 @@ function renderShop(){
         if(isLvl && levels[item.id]>=MAX_LEVEL){ toast(item.name+' is already at max level '+MAX_LEVEL+' — nothing more to buy here.'); return; }
         if(!isLvl && bought[item.id]){ toast(item.name+' is already owned.'); return; }
         const liveCost=isLvl?Math.floor(item.base*Math.pow(1.6,levels[item.id]-1)):item.cost;
-        if(coins<liveCost){ toast('Need '+liveCost+' coins for '+item.name+' — you have '+coins+'. Eat dots, carrots and smaller bunnys for coins!'); return; }
+        if(coins<liveCost){ renderShop._lastBuyId=item.id; renderShop._lastBuyAt=nowB; toast('Need '+liveCost+' coins for '+item.name+' — you have '+coins+'. Eat dots, carrots and smaller bunnys for coins!'); return; } // v43: refused taps also arm the repeat guard (toast spam)
         renderShop._lastBuyId=item.id; renderShop._lastBuyAt=nowB;
         coins-=liveCost; bought[item.id]=true;
         if(item.id==='speed') levels.speed++;
