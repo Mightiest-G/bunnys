@@ -6,7 +6,7 @@
 <meta name="color-scheme" content="light"/>
 <link rel="icon" href="data:,">
 <title>Bunnys — Grow Tallest</title>
-<script src="assets/three.min.js?v=40"></script>
+<script src="assets/three.min.js?v=41"></script>
 <style>
   *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
   html,body{margin:0;height:100%;overflow:hidden;background:#87c5e8;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;user-select:none}
@@ -392,7 +392,7 @@
         </ul>
       </div>
     </div>
-    <p style="font-size:13px">💡 Fair opening: nearby bunnys are smaller than you; only 3 of the 16 opening bunnys are a little bigger, and they start far away — no giants. Past 250 / 750 / 2,000 / 5,000 / 25,000 / 100,000 ft the field grows and gets meaner (then it tops out). A rival's purple orb slows you briefly and shrinks you about 2%, but chasers slow right down for 2 seconds after a hit — slower than even your slowed hop — so you can genuinely outrun them and escape. Dodge it anyway! Fleeing prey sprint at 3.7 — slower than your 4.2 hop, and the joystick's rim is full speed — and tire out, so a straight chase catches them. Your height, coins, upgrades, spells and leaderboard legends save on this device and restore when you come back; FULL RESET (after being popped) clears the save. (v40)</p>
+    <p style="font-size:13px">💡 Fair opening: nearby bunnys are smaller than you; only 3 of the 16 opening bunnys are a little bigger, and they start far away — no giants. Past 250 / 750 / 2,000 / 5,000 / 25,000 / 100,000 ft the field grows and gets meaner (then it tops out). A rival's purple orb slows you briefly and shrinks you about 2%, but chasers slow right down for 2 seconds after a hit — slower than even your slowed hop — so you can genuinely outrun them and escape. Dodge it anyway! Fleeing prey sprint at 3.7 — slower than your 4.2 hop, and the joystick's rim is full speed — and tire out, so a straight chase catches them. Your height, coins, upgrades, spells and leaderboard legends save on this device and restore when you come back; FULL RESET (after being popped) clears the save. (v41)</p>
     </div>
     <div class="startFooter">
       <p id="scrollHint" hidden>↓ Scroll the card for the rest of the rules ↓</p>
@@ -462,7 +462,7 @@ window.addEventListener('unhandledrejection',function(e){var el=document.getElem
 // "Ice Spell Freeze", "Lightning Strike", "Level Up Chime", "Defeat Stinger".
 // BGM: Rich Integrity Music "Grasslands" instrumental, 72s gentle loop.
 let actx=null, sfxGain=null;
-const SFX_FILES={eatSip:'assets/audio/eat-sip.mp3?v=40',eatDrink:'assets/audio/eat-drink.mp3?v=40',coin:'assets/audio/coin.mp3?v=40',buy:'assets/audio/buy.mp3?v=40',pop:'assets/audio/pop.mp3?v=40',squeak:'assets/audio/squeak.mp3?v=40',spell:'assets/audio/spell.mp3?v=40',spellFire:'assets/audio/spell-fire.mp3?v=40',spellIce:'assets/audio/spell-ice.mp3?v=40',spellBolt:'assets/audio/spell-bolt.mp3?v=40',start:'assets/audio/start-chime.mp3?v=40',defeat:'assets/audio/defeat.mp3?v=40'}; // v25: SFX versioned like BGM/GLB — no stale cached sounds
+const SFX_FILES={eatSip:'assets/audio/eat-sip.mp3?v=41',eatDrink:'assets/audio/eat-drink.mp3?v=41',coin:'assets/audio/coin.mp3?v=41',buy:'assets/audio/buy.mp3?v=41',pop:'assets/audio/pop.mp3?v=41',squeak:'assets/audio/squeak.mp3?v=41',spell:'assets/audio/spell.mp3?v=41',spellFire:'assets/audio/spell-fire.mp3?v=41',spellIce:'assets/audio/spell-ice.mp3?v=41',spellBolt:'assets/audio/spell-bolt.mp3?v=41',start:'assets/audio/start-chime.mp3?v=41',defeat:'assets/audio/defeat.mp3?v=41'}; // v25: SFX versioned like BGM/GLB — no stale cached sounds
 const sfxBuffers={}, sfxRaw={};
 // v39: guard fetch — a synchronous failure here killed the whole script before boot
 Object.keys(SFX_FILES).forEach(k=>{ if(typeof fetch!=='function') return; fetch(SFX_FILES[k]).then(r=>{ if(!r.ok) throw new Error('sfx '+r.status); return r.arrayBuffer(); }).then(b=>{ sfxRaw[k]=b; decodeSfx(k); }).catch(()=>{}); });
@@ -483,7 +483,7 @@ function sDefeat(){ playSfx('pop',0.9); playSfx('defeat',0.85); }
 // Starts on START HOPPING; the HUD 🎵 button toggles it with a short fade,
 // pausing the track so toggling back on resumes where it left off.
 let musicOn=true, musicStarted=false, musicStep=0;
-const bgm=new Audio('assets/audio/bgm-grasslands.mp3?v=40');
+const bgm=new Audio('assets/audio/bgm-grasslands.mp3?v=41');
 bgm.loop=true; bgm.preload='auto'; bgm.volume=0;
 let bgmFade=null;
 function fadeBgm(target){ clearInterval(bgmFade); bgmFade=setInterval(()=>{ const d=target-bgm.volume; if(Math.abs(d)<0.02){ bgm.volume=target; clearInterval(bgmFade); if(target===0) bgm.pause(); } else bgm.volume+=d*0.25; },50); }
@@ -517,6 +517,11 @@ function cleanForSpeech(msg){
   // v40: TTS mangles/drops these too — say them as words/pauses
   s=s.replace(/&/g,' and ').replace(/#/g,' number ').replace(/\//g,' slash ')
      .replace(/_/g,' ').replace(/[\u2014\u2013]/g,', ').replace(/[\[\]{}()]/g,' ');
+  // v41: TTS drops/mangles these too
+  s=s.replace(/\$/g,' dollars ').replace(/\u00b0/g,' degrees ')
+     .replace(/\u2264/g,' at most ').replace(/\u2265/g,' at least ')
+     .replace(/\u221e/g,' infinity ').replace(/[\u2022\u00b7]/g,', ')
+     .replace(/\u2212/g,' minus ');
   s=s.replace(/[\u{1F000}-\u{1FAFF}\u{2190}-\u{21FF}\u{2300}-\u{23FF}\u{2600}-\u{27BF}\u{FE0F}]/gu,' ');
   s=s.replace(/\+/g,' plus ');
   s=s.replace(/\bft\b/gi,'feet');
@@ -541,6 +546,10 @@ function doSpeak(text){
   };
   // v40: a synchronous speak() throw never fires onend — the queue
   // stranded behind a phantom utterance. Reset and drain next.
+  // v41: a paused synthesis engine (hidden-tab auto-pause) stays
+  // paused across cancel(), so the priority death line queued
+  // silently and never spoke. Resume before speaking.
+  try{ if(window.speechSynthesis.paused) window.speechSynthesis.resume(); }catch(e){}
   try{ window.speechSynthesis.speak(u); }catch(e){
     if(gen===voiceSpeakingGen){ voiceSpeakingGen=0;
       if(voiceQueue.length&&voiceOn) speakPopUp(voiceQueue.shift(),true,true); }
@@ -829,7 +838,7 @@ function attachRiggedBunny(g){
 }
 function loadBunnyModel(){
   try{
-    new THREE.GLTFLoader().load('assets/models/bunny.glb?v=40',gltf=>{
+    new THREE.GLTFLoader().load('assets/models/bunny.glb?v=41',gltf=>{
       bunnyModel=gltf.scene;
       bunnyClips={};
       (gltf.animations||[]).forEach(c=>{
@@ -2096,7 +2105,11 @@ function enqueueAnnounce(msg){
         setTimeout(()=>{ if(toast._announceGen===gen&&sr.textContent===next) sr.textContent=''; },4000); }); }
       speakPopUp(next);
     }
-    toast._announceTimer=setTimeout(pump,900);
+    // v41: fixed 900ms overwrote long lines in srLive before the
+    // screen reader finished them. Pace by length (capped so the
+    // queue cannot go stale); voice keeps its own queue/gap.
+    toast._announceTimer=setTimeout(pump,
+      Math.min(3500,Math.max(1200,600+next.length*22)));
   };
   toast._announceTimer=setTimeout(pump,60);
 }

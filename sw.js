@@ -1,11 +1,11 @@
-// Bunnys service worker — v40 (CACHE_VERSION v19).
+// Bunnys service worker — v41 (CACHE_VERSION v20).
 // v2 pruned oldest-first across the WHOLE cache, so runtime audio/SFX
 // could evict the precached shell, three.min.js and bunny.glb and
 // offline reload broke. v3: precache entries are protected and never
 // pruned; only runtime entries count toward the cap. JS/GLB/MP3 are
-// network-first (versioned ?v=40 URLs in index.html, SFX included) so BGM/three/GLB/SFX
+// network-first (versioned ?v=41 URLs in index.html, SFX included) so BGM/three/GLB/SFX
 // can never go stale behind SWR; images stay stale-while-revalidate.
-const CACHE_VERSION = 'v19'; // v40: drop v18 so the v39 shell cannot linger
+const CACHE_VERSION = 'v20'; // v41: drop v19 so the v40 shell cannot linger
 const CACHE = 'bunnys-' + CACHE_VERSION;
 const MAX_RUNTIME = 64;
 const PRECACHE = [
@@ -13,23 +13,23 @@ const PRECACHE = [
   './index.html',
   './manifest.webmanifest',
   './icon.webp',
-  './assets/three.min.js?v=40',
-  './assets/models/bunny.glb?v=40',
-  './assets/audio/bgm-grasslands.mp3?v=40',
+  './assets/three.min.js?v=41',
+  './assets/models/bunny.glb?v=41',
+  './assets/audio/bgm-grasslands.mp3?v=41',
   // every SFX precached too — offline first-play used to be silent
   // until each sound had been fetched once online.
-  './assets/audio/eat-sip.mp3?v=40',
-  './assets/audio/eat-drink.mp3?v=40',
-  './assets/audio/coin.mp3?v=40',
-  './assets/audio/buy.mp3?v=40',
-  './assets/audio/pop.mp3?v=40',
-  './assets/audio/squeak.mp3?v=40',
-  './assets/audio/spell.mp3?v=40',
-  './assets/audio/spell-fire.mp3?v=40',
-  './assets/audio/spell-ice.mp3?v=40',
-  './assets/audio/spell-bolt.mp3?v=40',
-  './assets/audio/start-chime.mp3?v=40',
-  './assets/audio/defeat.mp3?v=40'
+  './assets/audio/eat-sip.mp3?v=41',
+  './assets/audio/eat-drink.mp3?v=41',
+  './assets/audio/coin.mp3?v=41',
+  './assets/audio/buy.mp3?v=41',
+  './assets/audio/pop.mp3?v=41',
+  './assets/audio/squeak.mp3?v=41',
+  './assets/audio/spell.mp3?v=41',
+  './assets/audio/spell-fire.mp3?v=41',
+  './assets/audio/spell-ice.mp3?v=41',
+  './assets/audio/spell-bolt.mp3?v=41',
+  './assets/audio/start-chime.mp3?v=41',
+  './assets/audio/defeat.mp3?v=41'
 ];
 const PRECACHE_URLS = new Set(PRECACHE.map(p => new URL(p, self.location.href).href));
 const NETWORK_FIRST = /\.(?:js|glb|mp3|webmanifest)$/i;
@@ -38,13 +38,16 @@ self.addEventListener('install', (e) => {
   // v40: addAll is atomic — one missing SFX file killed the whole
   // SW install and the old shell stayed forever. Shell/three/GLB
   // are critical (addAll); audio is best-effort per file.
-  const critical = PRECACHE.filter((u) => !/\.mp3/.test(u));
-  const audio = PRECACHE.filter((u) => /\.mp3/.test(u));
+  // v41: critical is only the page + three.js. A missing GLB (the
+  // game falls back to procedural bunnys), icon or manifest used
+  // to kill the whole install via atomic addAll, same as audio.
+  const critical = PRECACHE.filter((u) => u === './' || u === './index.html' || /three\.min\.js/.test(u));
+  const rest = PRECACHE.filter((u) => critical.indexOf(u) === -1);
   e.waitUntil(
     caches.open(CACHE)
       .then(async (c) => {
         await c.addAll(critical);
-        await Promise.allSettled(audio.map((u) => c.add(u)));
+        await Promise.allSettled(rest.map((u) => c.add(u)));
       })
       .then(() => self.skipWaiting())
   );
@@ -68,18 +71,31 @@ async function pruneCache() {
   for (let i = 0; i < excess; i++) await cache.delete(runtime[i]);
 }
 
-async function rangeFromCache(req) {
+async function rangeFromCache(req, e) {
   const cache = await caches.open(CACHE);
-  let full = await cache.match(req.url) ||
-    await cache.match(req.url, { ignoreSearch: true }); // v40: ?v= skew
+  let full = await cache.match(req.url);
   if (!full) {
+    // v41: ignoreSearch used to serve the OLD ?v= BGM forever after
+    // a version bump inside the same SW cache (range requests never
+    // revalidated). Exact miss goes to network first; the skewed
+    // copy is only the offline fallback. The put is waitUntil'd +
+    // pruned (a floating put could be killed mid-write and range
+    // entries bypassed the runtime cap), and only a real 200 is
+    // stored as the "full" file (a 206 partial sliced as full
+    // corrupts every later range).
     try {
       const res = await fetch(req.url);
       if (!res.ok) return res;
-      cache.put(req.url, res.clone()).catch(() => {});
+      if (res.status === 200 && !res.redirected) {
+        const copy = res.clone();
+        const put = caches.open(CACHE)
+          .then((c) => c.put(req.url, copy)).then(() => pruneCache()).catch(() => {});
+        if (e) e.waitUntil(put);
+      }
       full = res;
     } catch {
-      return new Response('', { status: 504, statusText: 'Offline' });
+      full = await cache.match(req.url, { ignoreSearch: true });
+      if (!full) return new Response('', { status: 504, statusText: 'Offline' });
     }
   }
   const buf = await full.clone().arrayBuffer();
@@ -112,7 +128,7 @@ self.addEventListener('fetch', (e) => {
     // bypass sent those straight to the network — offline, the precached
     // BGM never played. Answer ranges from the full cached copy
     // (fetching + caching the whole file first when online).
-    if (/\.mp3$/i.test(url.pathname)) e.respondWith(rangeFromCache(req));
+    if (/\.mp3$/i.test(url.pathname)) e.respondWith(rangeFromCache(req, e));
     return;
   }
 
@@ -124,7 +140,9 @@ self.addEventListener('fetch', (e) => {
     // the cache in the background (waitUntil, not a floating put
     // the SW could be killed before finishing).
     const network = fetch(req).then((r) => {
-      if (r.ok) {
+      // v41: never cache a redirected response for navigations —
+      // serving it back to a navigate request errors in Chrome.
+      if (r.ok && !r.redirected) {
         const copy = r.clone();
         e.waitUntil(caches.open(CACHE).then((c) => c.put('./index.html', copy)).catch(() => {}));
       }
@@ -152,25 +170,35 @@ self.addEventListener('fetch', (e) => {
   // JS/GLB/audio: network-first so a new build's three/GLB/BGM is
   // never served stale; cache is the offline fallback only.
   if (NETWORK_FIRST.test(url.pathname)) {
-    e.respondWith(
-      fetch(req)
-        .then((r) => {
-          if (r.ok && r.type === 'basic') {
-            const copy = r.clone();
-            e.waitUntil(caches.open(CACHE)
-              .then((c) => c.put(req, copy))
-              .then(() => pruneCache())
-              .catch(() => {}));
-          }
-          return r;
-        })
-        // v40: version skew — new index asks ?v=40 while only ?v=39
-        // is cached; same file, so ignoreSearch beats a 504.
-        .catch(async () =>
-          (await caches.match(req)) ||
-          (await caches.match(req, { ignoreSearch: true })) ||
-          new Response('', { status: 504, statusText: 'Offline' }))
-    );
+    // v41: network-first with no timeout stranded boot/BGM on a
+    // hanging connection despite a cached copy (nav had a race,
+    // assets did not). Race 4s, fall back to cache (ignoreSearch
+    // for ?v= skew), keep refreshing in the background.
+    const network = fetch(req).then((r) => {
+      if (r.ok && !r.redirected && r.type === 'basic') {
+        const copy = r.clone();
+        e.waitUntil(caches.open(CACHE)
+          .then((c) => c.put(req, copy))
+          .then(() => pruneCache())
+          .catch(() => {}));
+      }
+      return r;
+    });
+    e.waitUntil(network.catch(() => {}));
+    e.respondWith((async () => {
+      const cached = (await caches.match(req)) ||
+        (await caches.match(req, { ignoreSearch: true }));
+      try {
+        const r = await Promise.race([
+          network,
+          new Promise((res) => setTimeout(() => res(null), 4000))
+        ]);
+        if (r && (r.ok || !cached)) return r;
+        if (cached) return cached;
+        if (r) return r;
+      } catch (err) { if (cached) return cached; }
+      return new Response('', { status: 504, statusText: 'Offline' });
+    })());
     return;
   }
 
