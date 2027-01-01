@@ -6,7 +6,7 @@
 <meta name="color-scheme" content="light"/>
 <link rel="icon" href="data:,">
 <title>Bunnys — Grow Tallest</title>
-<script src="assets/three.min.js?v=43"></script>
+<script src="assets/three.min.js?v=44"></script>
 <style>
   *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
   html,body{margin:0;height:100%;overflow:hidden;background:#87c5e8;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;user-select:none}
@@ -46,7 +46,7 @@
   #joyKnob{width:52px;height:52px;border-radius:50%;background:#fff;position:absolute;left:33px;top:33px;box-shadow:0 4px 14px rgba(0,0,0,.3);display:grid;place-items:center;font-size:20px}
   .actions{display:flex;flex-direction:column;gap:10px;align-items:flex-end;pointer-events:auto;min-width:0;max-width:calc(100vw - 160px)}
   #shopBtn{background:#ffb81c;color:#231900;font-size:15px}
-  #spellBtn.inRange{outline:3px solid #69d62e;outline-offset:2px} /* v43: a bunny is inside spell range */
+  #spellBtn.inRange{outline:3px solid #69d62e;outline-offset:2px} /* v44: spell castable now (ready + target in range) */
   #spellBtn{background:#6c4dff;color:#fff;font-size:15px;min-width:132px;max-width:100%;white-space:nowrap;line-height:1.25;text-align:center}
   #shopBtn{white-space:nowrap}
   #shopBtn,#spellBtn{min-height:44px;min-width:44px}
@@ -393,7 +393,7 @@
         </ul>
       </div>
     </div>
-    <p style="font-size:13px">💡 Fair opening: nearby bunnys are smaller than you; only 3 of the 16 opening bunnys are a little bigger, and they start far away — no giants. Past 250 / 750 / 2,000 / 5,000 / 25,000 / 100,000 ft the field grows and gets meaner (then it tops out). A rival's purple orb slows you briefly and shrinks you about 2%, but chasers slow right down for 2 seconds after a hit — slower than even your slowed hop — so you can genuinely outrun them and escape. Dodge it anyway! Fleeing prey sprint at 3.7 — slower than your 4.2 hop, and the joystick's rim is full speed — and tire out, so a straight chase catches them. Your height, coins, upgrades, spells and leaderboard legends save on this device and restore when you come back; FULL RESET (after being popped) clears the save. (v43)</p>
+    <p style="font-size:13px">💡 Fair opening: nearby bunnys are smaller than you; only 3 of the 16 opening bunnys are a little bigger, and they start far away — no giants. Past 250 / 750 / 2,000 / 5,000 / 25,000 / 100,000 ft the field grows and gets meaner (then it tops out). A rival's purple orb slows you briefly and shrinks you about 2%, but chasers slow right down for 2 seconds after a hit — slower than even your slowed hop — so you can genuinely outrun them and escape. Dodge it anyway! Fleeing prey sprint at 3.7 — slower than your 4.2 hop, and the joystick's rim is full speed — and tire out, so a straight chase catches them. Your height, coins, upgrades, spells and leaderboard legends save on this device and restore when you come back; FULL RESET (after being popped) clears the save. (v44)</p>
     </div>
     <div class="startFooter">
       <p id="scrollHint" hidden>↓ Scroll the card for the rest of the rules ↓</p>
@@ -463,7 +463,7 @@ window.addEventListener('unhandledrejection',function(e){var el=document.getElem
 // "Ice Spell Freeze", "Lightning Strike", "Level Up Chime", "Defeat Stinger".
 // BGM: Rich Integrity Music "Grasslands" instrumental, 72s gentle loop.
 let actx=null, sfxGain=null;
-const SFX_FILES={eatSip:'assets/audio/eat-sip.mp3?v=43',eatDrink:'assets/audio/eat-drink.mp3?v=43',coin:'assets/audio/coin.mp3?v=43',buy:'assets/audio/buy.mp3?v=43',pop:'assets/audio/pop.mp3?v=43',squeak:'assets/audio/squeak.mp3?v=43',spell:'assets/audio/spell.mp3?v=43',spellFire:'assets/audio/spell-fire.mp3?v=43',spellIce:'assets/audio/spell-ice.mp3?v=43',spellBolt:'assets/audio/spell-bolt.mp3?v=43',start:'assets/audio/start-chime.mp3?v=43',defeat:'assets/audio/defeat.mp3?v=43'}; // v25: SFX versioned like BGM/GLB — no stale cached sounds
+const SFX_FILES={eatSip:'assets/audio/eat-sip.mp3?v=44',eatDrink:'assets/audio/eat-drink.mp3?v=44',coin:'assets/audio/coin.mp3?v=44',buy:'assets/audio/buy.mp3?v=44',pop:'assets/audio/pop.mp3?v=44',squeak:'assets/audio/squeak.mp3?v=44',spell:'assets/audio/spell.mp3?v=44',spellFire:'assets/audio/spell-fire.mp3?v=44',spellIce:'assets/audio/spell-ice.mp3?v=44',spellBolt:'assets/audio/spell-bolt.mp3?v=44',start:'assets/audio/start-chime.mp3?v=44',defeat:'assets/audio/defeat.mp3?v=44'}; // v25: SFX versioned like BGM/GLB — no stale cached sounds
 const sfxBuffers={}, sfxRaw={};
 // v39: guard fetch — a synchronous failure here killed the whole script before boot
 Object.keys(SFX_FILES).forEach(k=>{ if(typeof fetch!=='function') return; fetch(SFX_FILES[k]).then(r=>{ if(!r.ok) throw new Error('sfx '+r.status); return r.arrayBuffer(); }).then(b=>{ sfxRaw[k]=b; decodeSfx(k); }).catch(()=>{}); });
@@ -484,7 +484,7 @@ function sDefeat(){ playSfx('pop',0.9); playSfx('defeat',0.85); }
 // Starts on START HOPPING; the HUD 🎵 button toggles it with a short fade,
 // pausing the track so toggling back on resumes where it left off.
 let musicOn=true, musicStarted=false, musicStep=0;
-const bgm=new Audio('assets/audio/bgm-grasslands.mp3?v=43');
+const bgm=new Audio('assets/audio/bgm-grasslands.mp3?v=44');
 bgm.loop=true; bgm.preload='auto'; bgm.volume=0;
 let bgmFade=null;
 function fadeBgm(target){ clearInterval(bgmFade); bgmFade=setInterval(()=>{ const d=target-bgm.volume; if(Math.abs(d)<0.02){ bgm.volume=target; clearInterval(bgmFade); if(target===0) bgm.pause(); } else bgm.volume+=d*0.25; },50); }
@@ -839,7 +839,7 @@ function attachRiggedBunny(g){
 }
 function loadBunnyModel(){
   try{
-    new THREE.GLTFLoader().load('assets/models/bunny.glb?v=43',gltf=>{
+    new THREE.GLTFLoader().load('assets/models/bunny.glb?v=44',gltf=>{
       bunnyModel=gltf.scene;
       bunnyClips={};
       (gltf.animations||[]).forEach(c=>{
@@ -1773,7 +1773,14 @@ let castFailToastAt=0, castFailLastMsg='';
 // v43: throttle only the SAME message — the old global 1.2s gate
 // silently swallowed a different failure (mana, then range) with no
 // visual or screen-reader feedback at all.
-function castFail(msg){ const now=performance.now(); if(msg!==castFailLastMsg || now-castFailToastAt>1200){ castFailToastAt=now; castFailLastMsg=msg; toast(msg); } return false; }
+function castFail(msg){ const now=performance.now();
+  // v44: dynamic numbers (cooldown 2.9->2.8, nearest 31->30, mana
+  // 12->13) defeated the same-message throttle, so rapid taps
+  // spammed the toast lane/voice with near-identical failures.
+  // Throttle by category (numbers stripped); a DIFFERENT failure
+  // still speaks at once (v43).
+  const cat=String(msg).replace(/[0-9]+(?:\.[0-9]+)?/g,'#');
+  if(cat!==castFailLastMsg || now-castFailToastAt>1200){ castFailToastAt=now; castFailLastMsg=cat; toast(msg); } return false; }
 function castSpell(){
   if(!playing || gameOver || overlayState!=='none') return false;
   if(!equippedSpell) return castFail('No spell yet — buy one in the shop, from 30 coins!');
@@ -1953,19 +1960,34 @@ function updateHUD(){
   const lbHtml=lbRows.map((r,i)=>((lbGap&&i===lbRows.length-1)?'<li aria-hidden="true" style="list-style:none;opacity:.6">⋯</li>':'')+'<li value="'+r.rank+'" class="'+(r.x.me?'me meRow':'')+'">'+escHtml(r.x.name)+' — <b>'+fmt(r.x.h)+' ft</b>'+(r.x.me?' (rank #'+r.rank+')':'')+'</li>').join('');
   if(lbHtml!==updateHUD._lb){ updateHUD._lb=lbHtml; lbList.innerHTML=lbHtml; }
   const sb=document.getElementById('spellBtn'); const _k=spellKind(); const _cost=_k?SPELL_RULES[_k].mana:0;
-  // aria-disabled, not disabled: the button stays reachable and clicking it
-  // explains what is missing (no spell / cooldown / mana) in toast + voice.
-  sb.setAttribute('aria-disabled',String(!equippedSpell||spellCooldown>0||mana<_cost||!playing||gameOver));
+  // v44 readiness truthfulness: the v43 green ring meant only
+  // "a bunny is in range" — it stayed green while recharging, out
+  // of mana, and behind the shop/start overlay, reading as READY
+  // when a cast would fail. Ring now = castable RIGHT NOW
+  // (equipped, cooldown done, mana enough, live field, target in
+  // effective range). aria-disabled and the label name EVERY
+  // blocker plus range, not just the first blocker.
+  const _live=!!(playing&&!gameOver&&overlayState==='none');
+  const _cd=spellCooldown>0, _lowMana=!!_k&&mana<_cost;
+  const _inRange=!!(_k&&_live&&nearestBunnyDist()<=spellRange(_k)+1e-6);
+  const _ready=!!(_k&&_live&&!_cd&&!_lowMana&&_inRange);
+  sb.setAttribute('aria-disabled',String(!_k||_cd||_lowMana||!_live));
   document.getElementById('shopBtn').setAttribute('aria-disabled',String(!playing||gameOver));
   const _kindName=_k||'Spell';
-  const sbText= equippedSpell? (spellCooldown>0? '⏳ '+_kindName+' '+spellCooldown.toFixed(1)+'s' : (mana<_cost? '🔮 Need '+_cost+' mana' : '✨ CAST '+_kindName.toUpperCase()+' • '+_cost)) : '✨ CAST SPELL';
+  const sbText= equippedSpell? (_cd? '⏳ '+_kindName+' '+spellCooldown.toFixed(1)+'s' : (_lowMana? '🔮 Need '+_cost+' mana' : '✨ CAST '+_kindName.toUpperCase()+' • '+_cost)) : '✨ CAST SPELL';
   if(sbText!==updateHUD._sb){ updateHUD._sb=sbText; sb.textContent=sbText; }
-  // v43 range truthfulness: green ring + label say whether a bunny is
-  // actually inside the effective range right now (was: button looked
-  // ready at any distance, only a failed cast explained range).
-  const _inRange=!!(_k&&playing&&!gameOver&&nearestBunnyDist()<=spellRange(_k)+1e-6);
-  sb.classList.toggle('inRange',_inRange);
-  const sbLabel= equippedSpell? ('Cast '+equippedSpell+', costs '+_cost+' mana, range '+Math.round(spellRange(_k))+(spellCooldown>0?', recharging, '+spellCooldown.toFixed(1)+' seconds left':mana<_cost?', not enough mana, you have '+Math.floor(mana):_inRange?', a bunny is in range':', no bunny in range yet')+'. Or press Space.') : 'Cast spell. No spell yet — buy one in the shop from 30 coins.';
+  if(_ready!==updateHUD._ring){ updateHUD._ring=_ready; sb.classList.toggle('inRange',_ready); }
+  // v44: cooldown expiry had no feedback at all (ring/label only
+  // changed if you happened to look). Announce ready once, SR/voice
+  // only, and only on the field — never behind an overlay, and
+  // entering range alone does not announce (that would chatter).
+  if(updateHUD._cdWas>0&&!_cd&&_k&&_live&&!_lowMana) announceOnly(_kindName+' spell ready'+(_inRange?', a bunny is in range':'')+'.');
+  updateHUD._cdWas=spellCooldown;
+  const _why=[]; if(_cd)_why.push('recharging, '+Math.ceil(spellCooldown)+' seconds left');
+  if(_lowMana)_why.push('not enough mana, you have '+Math.floor(mana));
+  if(_k&&_live)_why.push(_inRange?'a bunny is in range':'no bunny in range yet');
+  if(_k&&!_live)_why.push(playing&&!gameOver?'paused behind a menu':'not in a run yet');
+  const sbLabel= equippedSpell? ('Cast '+equippedSpell+', costs '+_cost+' mana, range '+Math.round(spellRange(_k))+(_why.length?', '+_why.join(', '):'')+'. Or press Space.') : 'Cast spell. No spell yet — buy one in the shop from 30 coins.';
   if(sbLabel!==updateHUD._sbl){ updateHUD._sbl=sbLabel; sb.setAttribute('aria-label',sbLabel); }
   document.getElementById('shopCoins').textContent=fmt(coins);
   scheduleSave();
@@ -2331,6 +2353,10 @@ function updateShopHint(){ const sc=document.getElementById('shopScroll'),h=docu
 document.getElementById('shopScroll').addEventListener('scroll',updateShopHint,{passive:true});
 document.getElementById('shopGrid').addEventListener('focusin',e=>{ if(e.target&&e.target.dataset&&e.target.dataset.itemId) renderShop._lastFocusId=e.target.dataset.itemId; });
 document.getElementById('spellBtn').onclick=castSpell;
+// v44: held Enter/Space on the focused CAST button auto-repeats
+// click (shop buttons got this guard in v43, CAST did not) —
+// each repeat re-fired castFail. Repeat keydowns never cast.
+document.getElementById('spellBtn').addEventListener('keydown',e=>{ if(e.repeat&&(e.key==='Enter'||e.key===' ')) e.preventDefault(); });
 document.getElementById('musicBtn').onclick=()=>{ audio(); if(playing&&!musicStarted) startMusic(); setMusic(!musicOn); toast(musicOn?'🎵 Music on':'🎵 Music off'); };
 document.getElementById('boardBtn').onclick=()=>{ const hud=document.getElementById('topHud'); const open=hud.classList.toggle('boardOpen'); const b=document.getElementById('boardBtn'); b.setAttribute('aria-expanded',String(open)); b.textContent=open?'👑 Hide board':'👑 Board'; };
 document.getElementById('voiceBtn').onclick=()=>{ setVoice(!voiceOn); if(voiceOn) speakPopUp('Voice announcements on',true); else toast('Voice announcements off'); }; // v39: turning voice off was silent to SR too
