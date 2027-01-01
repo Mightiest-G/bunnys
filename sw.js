@@ -1,11 +1,11 @@
-// Bunnys service worker — v39 (CACHE_VERSION v18).
+// Bunnys service worker — v40 (CACHE_VERSION v19).
 // v2 pruned oldest-first across the WHOLE cache, so runtime audio/SFX
 // could evict the precached shell, three.min.js and bunny.glb and
 // offline reload broke. v3: precache entries are protected and never
 // pruned; only runtime entries count toward the cap. JS/GLB/MP3 are
-// network-first (versioned ?v=39 URLs in index.html, SFX included) so BGM/three/GLB/SFX
+// network-first (versioned ?v=40 URLs in index.html, SFX included) so BGM/three/GLB/SFX
 // can never go stale behind SWR; images stay stale-while-revalidate.
-const CACHE_VERSION = 'v18'; // v39: drop v17 so the v38 shell cannot linger
+const CACHE_VERSION = 'v19'; // v40: drop v18 so the v39 shell cannot linger
 const CACHE = 'bunnys-' + CACHE_VERSION;
 const MAX_RUNTIME = 64;
 const PRECACHE = [
@@ -13,31 +13,39 @@ const PRECACHE = [
   './index.html',
   './manifest.webmanifest',
   './icon.webp',
-  './assets/three.min.js?v=39',
-  './assets/models/bunny.glb?v=39',
-  './assets/audio/bgm-grasslands.mp3?v=39',
+  './assets/three.min.js?v=40',
+  './assets/models/bunny.glb?v=40',
+  './assets/audio/bgm-grasslands.mp3?v=40',
   // every SFX precached too — offline first-play used to be silent
   // until each sound had been fetched once online.
-  './assets/audio/eat-sip.mp3?v=39',
-  './assets/audio/eat-drink.mp3?v=39',
-  './assets/audio/coin.mp3?v=39',
-  './assets/audio/buy.mp3?v=39',
-  './assets/audio/pop.mp3?v=39',
-  './assets/audio/squeak.mp3?v=39',
-  './assets/audio/spell.mp3?v=39',
-  './assets/audio/spell-fire.mp3?v=39',
-  './assets/audio/spell-ice.mp3?v=39',
-  './assets/audio/spell-bolt.mp3?v=39',
-  './assets/audio/start-chime.mp3?v=39',
-  './assets/audio/defeat.mp3?v=39'
+  './assets/audio/eat-sip.mp3?v=40',
+  './assets/audio/eat-drink.mp3?v=40',
+  './assets/audio/coin.mp3?v=40',
+  './assets/audio/buy.mp3?v=40',
+  './assets/audio/pop.mp3?v=40',
+  './assets/audio/squeak.mp3?v=40',
+  './assets/audio/spell.mp3?v=40',
+  './assets/audio/spell-fire.mp3?v=40',
+  './assets/audio/spell-ice.mp3?v=40',
+  './assets/audio/spell-bolt.mp3?v=40',
+  './assets/audio/start-chime.mp3?v=40',
+  './assets/audio/defeat.mp3?v=40'
 ];
 const PRECACHE_URLS = new Set(PRECACHE.map(p => new URL(p, self.location.href).href));
 const NETWORK_FIRST = /\.(?:js|glb|mp3|webmanifest)$/i;
 
 self.addEventListener('install', (e) => {
+  // v40: addAll is atomic — one missing SFX file killed the whole
+  // SW install and the old shell stayed forever. Shell/three/GLB
+  // are critical (addAll); audio is best-effort per file.
+  const critical = PRECACHE.filter((u) => !/\.mp3/.test(u));
+  const audio = PRECACHE.filter((u) => /\.mp3/.test(u));
   e.waitUntil(
     caches.open(CACHE)
-      .then((c) => c.addAll(PRECACHE))
+      .then(async (c) => {
+        await c.addAll(critical);
+        await Promise.allSettled(audio.map((u) => c.add(u)));
+      })
       .then(() => self.skipWaiting())
   );
 });
@@ -62,7 +70,8 @@ async function pruneCache() {
 
 async function rangeFromCache(req) {
   const cache = await caches.open(CACHE);
-  let full = await cache.match(req.url);
+  let full = await cache.match(req.url) ||
+    await cache.match(req.url, { ignoreSearch: true }); // v40: ?v= skew
   if (!full) {
     try {
       const res = await fetch(req.url);
@@ -108,20 +117,35 @@ self.addEventListener('fetch', (e) => {
   }
 
   if (req.mode === 'navigate') {
-    e.respondWith(
-      fetch(req)
-        .then((r) => {
-          if (r.ok) {
-            const copy = r.clone();
-            caches.open(CACHE).then((c) => c.put('./index.html', copy));
-          }
-          return r;
-        })
-        .catch(async () =>
-          (await caches.match('./index.html')) ||
-          new Response('<!doctype html><title>Bunnys</title><p>Offline — reconnect once to finish installing Bunnys.</p>',
-            { headers: { 'Content-Type': 'text/html; charset=utf-8' } }))
-    );
+    // v40: network-first with no timeout stranded the player on a
+    // blank page on a hanging connection, and a 404/500 deep link
+    // was served as-is despite a cached shell. Race 3.5s, fall
+    // back to the cached shell on timeout/non-ok, keep refreshing
+    // the cache in the background (waitUntil, not a floating put
+    // the SW could be killed before finishing).
+    const network = fetch(req).then((r) => {
+      if (r.ok) {
+        const copy = r.clone();
+        e.waitUntil(caches.open(CACHE).then((c) => c.put('./index.html', copy)).catch(() => {}));
+      }
+      return r;
+    });
+    e.waitUntil(network.catch(() => {}));
+    e.respondWith((async () => {
+      const cached = (await caches.match('./index.html')) ||
+        (await caches.match('./'));
+      try {
+        const r = await Promise.race([
+          network,
+          new Promise((res) => setTimeout(() => res(null), 3500))
+        ]);
+        if (r && (r.ok || !cached)) return r;
+        if (cached) return cached;
+        if (r) return r;
+      } catch (err) { if (cached) return cached; }
+      return new Response('<!doctype html><title>Bunnys</title><p>Offline — reconnect once to finish installing Bunnys.</p>',
+        { headers: { 'Content-Type': 'text/html; charset=utf-8' } });
+    })());
     return;
   }
 
@@ -133,15 +157,18 @@ self.addEventListener('fetch', (e) => {
         .then((r) => {
           if (r.ok && r.type === 'basic') {
             const copy = r.clone();
-            caches.open(CACHE)
+            e.waitUntil(caches.open(CACHE)
               .then((c) => c.put(req, copy))
               .then(() => pruneCache())
-              .catch(() => {});
+              .catch(() => {}));
           }
           return r;
         })
+        // v40: version skew — new index asks ?v=40 while only ?v=39
+        // is cached; same file, so ignoreSearch beats a 504.
         .catch(async () =>
           (await caches.match(req)) ||
+          (await caches.match(req, { ignoreSearch: true })) ||
           new Response('', { status: 504, statusText: 'Offline' }))
     );
     return;
@@ -155,10 +182,10 @@ self.addEventListener('fetch', (e) => {
         .then((r) => {
           if (r.ok && r.type === 'basic') {
             const copy = r.clone();
-            caches.open(CACHE)
+            e.waitUntil(caches.open(CACHE)
               .then((c) => c.put(req, copy))
               .then(() => pruneCache())
-              .catch(() => {});
+              .catch(() => {}));
           }
           return r;
         })
